@@ -6,7 +6,7 @@ import {
   deletePath,
   type FileNode,
 } from "@/commands";
-import { baseName, dirName } from "@/utils/path";
+import { baseName, dirName, normalizePath, joinPath } from "@/utils/path";
 
 interface TreeState {
   /** 侧边栏打开的多个根文件夹 */
@@ -28,16 +28,12 @@ export const treeState = reactive<TreeState>({
   contextPath: null,
 });
 
-function normPath(p: string): string {
-  return p.replace(/\\/g, "/").replace(/\/+$/, "");
-}
-
 /** 加载（或刷新）一个根文件夹；重复打开同一路径不会重复添加 */
 export async function loadRoot(path: string): Promise<void> {
   treeState.loading = true;
   try {
     const node = await readDirTree(path, 2, treeState.showHidden);
-    if (!treeState.roots.some((r) => normPath(r) === normPath(path))) {
+    if (!treeState.roots.some((r) => normalizePath(r) === normalizePath(path))) {
       treeState.roots.push(path);
     }
     treeState.rootNodes[path] = node;
@@ -53,15 +49,15 @@ export async function loadRoot(path: string): Promise<void> {
 
 /** 关闭单个根文件夹，并清理其下的展开状态 */
 export function removeRoot(path: string): void {
-  const idx = treeState.roots.findIndex((r) => normPath(r) === normPath(path));
+  const idx = treeState.roots.findIndex((r) => normalizePath(r) === normalizePath(path));
   if (idx < 0) return;
   const real = treeState.roots[idx];
   treeState.roots.splice(idx, 1);
   delete treeState.rootNodes[real];
-  const prefix = `${normPath(real)}/`;
+  const prefix = `${normalizePath(real)}/`;
   for (const p of [...treeState.expanded]) {
-    const n = normPath(p);
-    if (n === normPath(real) || n.startsWith(prefix)) treeState.expanded.delete(p);
+    const n = normalizePath(p);
+    if (n === normalizePath(real) || n.startsWith(prefix)) treeState.expanded.delete(p);
   }
 }
 
@@ -108,7 +104,7 @@ export function setShowHidden(v: boolean) {
 
 function findNode(nodes: FileNode[], path: string): FileNode | null {
   for (const n of nodes) {
-    if (normPath(n.path) === normPath(path)) return n;
+    if (normalizePath(n.path) === normalizePath(path)) return n;
     if (n.children) {
       const found = findNode(n.children, path);
       if (found) return found;
@@ -128,7 +124,7 @@ export async function createIn(
   if (/[\\/]/.test(trimmed)) throw new Error("名称不能包含路径分隔符");
   // 新建文件未带扩展名时默认补 .txt；文件夹保持原名
   if (!isDir && !/\.[^./\\]+$/.test(trimmed)) trimmed += ".txt";
-  const path = `${parentPath.replace(/[\\/]+$/, "")}/${trimmed}`;
+  const path = joinPath(parentPath, trimmed);
   if (isDir) await createDir(path);
   else await createFile(path);
 
@@ -154,14 +150,14 @@ export async function deleteEntry(
   await deletePath(path, isDir);
 
   // 被删路径及其子路径不再需要展开
-  const prefix = `${normPath(path)}/`;
+  const prefix = `${normalizePath(path)}/`;
   for (const p of [...treeState.expanded]) {
-    const n = normPath(p);
-    if (n === normPath(path) || n.startsWith(prefix)) treeState.expanded.delete(p);
+    const n = normalizePath(p);
+    if (n === normalizePath(path) || n.startsWith(prefix)) treeState.expanded.delete(p);
   }
 
   // 删除根文件夹本身：直接从侧边栏移除
-  if (treeState.roots.some((r) => normPath(r) === normPath(path))) {
+  if (treeState.roots.some((r) => normalizePath(r) === normalizePath(path))) {
     removeRoot(path);
   }
 

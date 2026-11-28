@@ -20,7 +20,7 @@ import {
 import { confirmChoice } from "@/stores/ui";
 import { notify } from "@/stores/toast";
 import { t } from "@/i18n";
-import { dirName } from "@/utils/path";
+import { dirName, normalizePath } from "@/utils/path";
 import TreeItem from "./TreeItem.vue";
 
 const emit = defineEmits<{ "close-folder": [] }>();
@@ -49,12 +49,8 @@ interface MenuState {
 
 const menu = ref<MenuState | null>(null);
 
-function normPath(p: string) {
-  return p.replace(/\\/g, "/").replace(/\/+$/, "");
-}
-
 function onContextMenu(node: FileNode, e: MouseEvent) {
-  const root = treeState.roots.find((r) => normPath(r) === normPath(node.path)) ?? null;
+  const root = treeState.roots.find((r) => normalizePath(r) === normalizePath(node.path)) ?? null;
   treeState.contextPath = node.path;
   menu.value = {
     x: e.clientX,
@@ -117,13 +113,13 @@ async function commitCreate() {
 
 /** 关闭单个根文件夹：确认未保存内容、关闭该文件夹内的标签、移除根节点 */
 async function closeRoot(path: string) {
-  const root = treeState.roots.find((r) => normPath(r) === normPath(path));
+  const root = treeState.roots.find((r) => normalizePath(r) === normalizePath(path));
   if (!root) return;
 
   const inFolder = tabsState.tabs.filter((tab) => {
     if (!tab.path) return false;
-    const p = normPath(tab.path);
-    const r = normPath(root);
+    const p = normalizePath(tab.path);
+    const r = normalizePath(root);
     return p === r || p.startsWith(`${r}/`);
   });
   const dirty = inFolder.filter((tab) => tab.dirty);
@@ -177,11 +173,11 @@ async function deleteSelected() {
     await deleteEntry(state.nodePath, state.isDir);
 
     // 关闭被删除文件 / 文件夹内的标签（删除文件只匹配自身）
-    const deleted = normPath(state.nodePath);
+    const deleted = normalizePath(state.nodePath);
     const prefix = `${deleted}/`;
     const affected = tabsState.tabs.filter((tab) => {
       if (!tab.path) return false;
-      const p = normPath(tab.path);
+      const p = normalizePath(tab.path);
       return state.isDir ? p === deleted || p.startsWith(prefix) : p === deleted;
     });
     for (const tab of affected) removeTab(tab.id);

@@ -137,7 +137,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
         pinned: tab.pinned,
         'pin-end': tab.pinned && index === pinnedCount - 1 && index < tabsState.tabs.length - 1,
       }"
-      :title="tab.path ?? tab.name"
       @click="setActive(tab.id)"
       @auxclick="onAuxClick(tab.id, $event)"
       @contextmenu="openMenu(tab.id, $event)"

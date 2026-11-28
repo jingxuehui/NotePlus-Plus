@@ -13,10 +13,13 @@ export const tipState = reactive({
 export function showTip(text: string, rect: DOMRect): void {
   if (!text) return;
   tipState.text = text;
-  // 顶部区域（标题栏、标签栏、Markdown 工具面板）统一使用紧凑提示，与顶栏其它按钮一致
+  // 顶部区域（标题栏、标签栏、Markdown 工具面板）与底部状态栏统一使用紧凑提示
   // 阈值覆盖标签栏换行成两行时工具面板下移的情况
-  tipState.compact = rect.top < 200;
-  tipState.placement = tipState.compact ? "bottom" : "top";
+  const atTop = rect.top < 200;
+  const atBottom = rect.bottom > window.innerHeight - 40;
+  tipState.compact = atTop || atBottom;
+  // 顶部元素气泡朝下，其余（含底部状态栏）朝上，避免被窗口边缘裁切
+  tipState.placement = atTop ? "bottom" : "top";
   tipState.x = rect.left + rect.width / 2;
   tipState.y =
     tipState.placement === "top" ? rect.top - 10 : rect.bottom + 10;

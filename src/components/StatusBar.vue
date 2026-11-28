@@ -8,6 +8,8 @@ import { EditorSelection } from "@codemirror/state";
 import { viewRef } from "@/editor/view";
 import { LANGUAGE_OPTIONS, languageNameByKey } from "@/editor/language";
 import { updateLanguageOverride } from "@/editor/setup";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { notify } from "@/stores/toast";
 
 function clearMultiCursor() {
   const view = viewRef.current;
@@ -18,6 +20,18 @@ function clearMultiCursor() {
 }
 
 const emit = defineEmits<{ "close-tab": [id: number] }>();
+
+/** 点击状态栏路径复制完整路径（未落盘的新文件没有路径，不复制） */
+async function copyPath() {
+  const path = activeTab.value?.path;
+  if (!path) return;
+  try {
+    await writeText(path);
+    notify(t("common.copied"), false);
+  } catch {
+    notify(t("common.copyFailed"), true);
+  }
+}
 
 const langLabel = computed(() => activeTab.value?.language ?? t("common.plainText"));
 
@@ -118,9 +132,16 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick, true));
 
 <template>
   <div class="status-bar flex items-center h-6 px-3 gap-4 border-t border-line text-xs text-muted shrink-0 select-none">
-    <span class="truncate flex-1" :title="activeTab?.path ?? ''">
-      {{ activeTab ? (activeTab.path ?? activeTab.name) : t("common.ready") }}
-    </span>
+    <div class="path-slot flex-1 min-w-0">
+      <span
+        class="path-text"
+        :class="{ clickable: !!activeTab?.path }"
+        :title="activeTab?.path ? t('status.copyPathTip') : ''"
+        @click="copyPath"
+      >
+        {{ activeTab ? (activeTab.path ?? activeTab.name) : t("common.ready") }}
+      </span>
+    </div>
     <template v-if="activeTab?.kind === 'image'">
       <span v-if="activeTab.imageWidth">{{ activeTab.imageWidth }} × {{ activeTab.imageHeight }}</span>
       <span>{{ formatBytes(activeTab.imageBytes) }}</span>
@@ -187,6 +208,18 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick, true));
 /* DBX 同款 chrome 实色：与标题栏/标签栏同一层 */
 .status-bar {
   background: var(--chrome);
+}
+.path-slot {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.path-text {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .clickable {
   cursor: pointer;
