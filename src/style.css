@@ -31,6 +31,48 @@
   --editor-bg-2: #2b3546;
   --editor-hover: #313e52;
   --gutter: #161c26;
+  /* 多文件夹区分色：根目录图标与行首色条按打开顺序取用，亮/暗主题各一套 */
+  --workspace-1: #4fc3f7;
+  --workspace-2: #81c784;
+  --workspace-3: #ffb74d;
+  --workspace-4: #ba68c8;
+  --workspace-5: #4dd0e1;
+  --workspace-6: #e57373;
+  --workspace-7: #aed581;
+  --workspace-8: #7986cb;
+  --workspace-9: #f06292;
+  --workspace-10: #4db6ac;
+  --workspace-11: #fff176;
+  --workspace-12: #9575cd;
+  --workspace-13: #ff8a65;
+  --workspace-14: #a1887f;
+  --workspace-15: #90a4ae;
+  --workspace-16: #dce775;
+  --workspace-17: #26c6da;
+  --workspace-18: #ffb300;
+  --workspace-19: #7e57c2;
+  --workspace-20: #66bb6a;
+  /* 对应淡色背景：根文件夹整行与子项 hover 使用 */
+  --workspace-1-tint: #4fc3f752;
+  --workspace-2-tint: #81c78452;
+  --workspace-3-tint: #ffb74d52;
+  --workspace-4-tint: #ba68c852;
+  --workspace-5-tint: #4dd0e152;
+  --workspace-6-tint: #e5737352;
+  --workspace-7-tint: #aed58152;
+  --workspace-8-tint: #7986cb52;
+  --workspace-9-tint: #f0629252;
+  --workspace-10-tint: #4db6ac52;
+  --workspace-11-tint: #fff17652;
+  --workspace-12-tint: #9575cd52;
+  --workspace-13-tint: #ff8a6552;
+  --workspace-14-tint: #a1887f52;
+  --workspace-15-tint: #90a4ae52;
+  --workspace-16-tint: #dce77552;
+  --workspace-17-tint: #26c6da52;
+  --workspace-18-tint: #ffb30052;
+  --workspace-19-tint: #7e57c252;
+  --workspace-20-tint: #66bb6a52;
 }
 
 body.theme-light {
@@ -59,6 +101,46 @@ body.theme-light {
   --editor-bg-2: #e8f0fa;
   --editor-hover: #d8e5f6;
   --gutter: #dae5f3;
+  --workspace-1: #0b6cb5;
+  --workspace-2: #2e7d32;
+  --workspace-3: #b26a00;
+  --workspace-4: #8e24aa;
+  --workspace-5: #007c82;
+  --workspace-6: #c5392f;
+  --workspace-7: #558b2f;
+  --workspace-8: #3949ab;
+  --workspace-1-tint: #0b6cb54d;
+  --workspace-2-tint: #2e7d324d;
+  --workspace-3-tint: #b26a004d;
+  --workspace-4-tint: #8e24aa4d;
+  --workspace-5-tint: #007c824d;
+  --workspace-6-tint: #c5392f4d;
+  --workspace-7-tint: #558b2f4d;
+  --workspace-8-tint: #3949ab4d;
+  --workspace-9: #c2185b;
+  --workspace-10: #00897b;
+  --workspace-11: #8d7400;
+  --workspace-12: #5e35b1;
+  --workspace-13: #d84315;
+  --workspace-14: #6d4c41;
+  --workspace-15: #546e7a;
+  --workspace-16: #827717;
+  --workspace-17: #0097a7;
+  --workspace-18: #a66a00;
+  --workspace-19: #4527a0;
+  --workspace-20: #388e3c;
+  --workspace-9-tint: #c2185b4d;
+  --workspace-10-tint: #00897b4d;
+  --workspace-11-tint: #8d74004d;
+  --workspace-12-tint: #5e35b14d;
+  --workspace-13-tint: #d843154d;
+  --workspace-14-tint: #6d4c414d;
+  --workspace-15-tint: #546e7a4d;
+  --workspace-16-tint: #8277174d;
+  --workspace-17-tint: #0097a74d;
+  --workspace-18-tint: #a66a004d;
+  --workspace-19-tint: #4527a04d;
+  --workspace-20-tint: #388e3c4d;
 }
 
 * {

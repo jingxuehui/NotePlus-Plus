@@ -35,10 +35,18 @@ interface SessionData {
   version: 1;
   tabs: SessionTab[];
   activeIndex: number;
+  /** 侧边栏打开的文件夹（多根）；旧快照只有 folder 字段，恢复时兼容 */
+  folders: string[];
   folder: string | null;
 }
 
-const EMPTY: SessionData = { version: 1, tabs: [], activeIndex: -1, folder: null };
+const EMPTY: SessionData = {
+  version: 1,
+  tabs: [],
+  activeIndex: -1,
+  folders: [],
+  folder: null,
+};
 
 // 单标签内容上限（约 4MB），超出则只记路径，恢复时从磁盘重读
 const MAX_CONTENT_CHARS = 4 * 1024 * 1024;
@@ -59,7 +67,13 @@ function serialize(): SessionData {
     };
   });
   const activeIndex = tabsState.tabs.findIndex((t) => t.id === tabsState.activeId);
-  return { version: 1, tabs, activeIndex, folder: treeState.root };
+  return {
+    version: 1,
+    tabs,
+    activeIndex,
+    folders: [...treeState.roots],
+    folder: treeState.roots[0] ?? null,
+  };
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -70,9 +84,9 @@ export function saveSessionNow(): void {
     clearTimeout(saveTimer);
     saveTimer = null;
   }
-  const data = tabsState.tabs.length || treeState.root ? serialize() : EMPTY;
+  const data = tabsState.tabs.length || treeState.roots.length ? serialize() : EMPTY;
   const json = JSON.stringify(data);
-  const p = tabsState.tabs.length || treeState.root
+  const p = tabsState.tabs.length || treeState.roots.length
     ? saveSession(json)
     : clearSession();
   p.catch(() => undefined);
@@ -86,7 +100,7 @@ function scheduleSave(): void {
 /** 启动会话自动保存监听 */
 export function initSessionAutosave(): void {
   watch(tabsState, scheduleSave, { deep: true });
-  watch(() => treeState.root, scheduleSave);
+  watch(() => treeState.roots.slice(), scheduleSave);
   // 关闭 / 隐藏窗口前尽量补写一次
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") saveSessionNow();
@@ -117,9 +131,11 @@ export async function restoreSession(): Promise<boolean> {
   }
   if (!data || data.version !== 1 || !Array.isArray(data.tabs)) return false;
 
-  if (data.folder) {
+  // 新版快照存 folders；旧版只有 folder，兼容还原成单根
+  const folders = data.folders?.length ? data.folders : data.folder ? [data.folder] : [];
+  for (const folder of folders) {
     try {
-      await loadRoot(data.folder);
+      await loadRoot(folder);
       settings.sidebarVisible = true;
     } catch {
       /* 文件夹不可用则忽略 */

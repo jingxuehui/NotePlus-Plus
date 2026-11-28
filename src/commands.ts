@@ -59,6 +59,21 @@ export function readDirTree(
   return invoke("read_dir_tree", { path, depth, showHidden });
 }
 
+/** 新建空文件（路径为完整目标路径，已存在时报错） */
+export function createFile(path: string): Promise<void> {
+  return invoke("create_file", { path });
+}
+
+/** 新建文件夹（路径为完整目标路径，已存在时直接复用） */
+export function createDir(path: string): Promise<void> {
+  return invoke("create_dir", { path });
+}
+
+/** 删除文件或文件夹（文件夹递归删除） */
+export function deletePath(path: string, isDir: boolean): Promise<void> {
+  return invoke("delete_path", { path, isDir });
+}
+
 export function revealInFinder(path: string): Promise<void> {
   return invoke("reveal_in_finder", { path });
 }

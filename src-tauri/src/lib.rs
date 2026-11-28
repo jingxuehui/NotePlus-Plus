@@ -391,6 +391,43 @@ fn bom_for(encoding: &str) -> Option<&'static [u8]> {
     }
 }
 
+/// 新建空文件（已存在时不覆盖；父目录不存在则一并创建）
+#[tauri::command]
+fn create_file(path: String) -> Result<(), String> {
+    let p = Path::new(&path);
+    if p.exists() {
+        return Err(format!("「{path}」已存在"));
+    }
+    if let Some(parent) = p.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("无法创建目录 {}: {e}", parent.display()))?;
+    }
+    fs::write(p, "").map_err(|e| format!("无法创建文件 {path}: {e}"))
+}
+
+/// 新建文件夹（已存在时直接复用，不报错）
+#[tauri::command]
+fn create_dir(path: String) -> Result<(), String> {
+    let p = Path::new(&path);
+    fs::create_dir_all(p).map_err(|e| format!("无法创建文件夹 {path}: {e}"))
+}
+
+/// 删除文件或文件夹（文件夹递归删除；拒绝删除根目录；不存在时视为已删除）
+#[tauri::command]
+fn delete_path(path: String, is_dir: bool) -> Result<(), String> {
+    let p = Path::new(&path);
+    if p.parent().is_none() {
+        return Err("拒绝删除根目录".into());
+    }
+    if !p.exists() {
+        return Ok(());
+    }
+    if is_dir {
+        fs::remove_dir_all(p).map_err(|e| format!("无法删除文件夹 {path}: {e}"))
+    } else {
+        fs::remove_file(p).map_err(|e| format!("无法删除文件 {path}: {e}"))
+    }
+}
+
 /// 读取目录树（懒加载，depth 控制展开层级）
 #[tauri::command]
 fn read_dir_tree(path: String, depth: u32, show_hidden: bool) -> Result<FileNode, String> {
@@ -911,6 +948,9 @@ pub fn run() {
             np_save_file,
             np_open_dialog,
             read_dir_tree,
+            create_file,
+            create_dir,
+            delete_path,
             reveal_in_finder,
             fetch_releases,
             download_asset,

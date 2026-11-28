@@ -39,7 +39,7 @@ import {
   closeOtherTabs,
   type Tab,
 } from "./stores/tabs";
-import { loadRoot, treeState } from "./stores/filetree";
+import { loadRoot, treeState, closeAllRoots } from "./stores/filetree";
 import { initSessionAutosave, restoreSession } from "./stores/session";
 import { zoomIn, zoomOut, zoomReset } from "./stores/settings";
 import {
@@ -155,17 +155,13 @@ async function closeFolder() {
   ]);
   if (choice !== t("common.confirm")) return;
 
-  // 只关闭该文件夹内的标签，文件夹外打开的文件与未命名新文件保持打开
-  const root = treeState.root;
-  if (root) {
-    const inFolder = tabsState.tabs.filter((tab) => isPathInFolder(tab.path, root));
-    if (!(await confirmDiscard(inFolder))) return;
-    for (const tab of inFolder) removeTab(tab.id);
-  }
-  treeState.root = null;
-  treeState.rootNode = null;
-  treeState.rootName = "";
-  treeState.expanded.clear();
+  // 关闭所有文件夹：只关闭这些文件夹内的标签，文件夹外打开的文件与未命名新文件保持打开
+  const inFolders = tabsState.tabs.filter((tab) =>
+    treeState.roots.some((root) => isPathInFolder(tab.path, root))
+  );
+  if (!(await confirmDiscard(inFolders))) return;
+  for (const tab of inFolders) removeTab(tab.id);
+  closeAllRoots();
 }
 
 // ---------- 命令面板：注册可用操作 ----------

@@ -4,14 +4,28 @@ import type { FileNode } from "@/commands";
 import { toggleExpand, treeState } from "@/stores/filetree";
 import { tabsState, activeTab, openPath } from "@/stores/tabs";
 import { t } from "@/i18n";
+import FileTypeIcon from "./FileTypeIcon.vue";
 
-const props = defineProps<{ node: FileNode; depth: number }>();
+const props = withDefaults(
+  defineProps<{
+    node: FileNode;
+    depth: number;
+    rootColor?: string;
+    rootTint?: string;
+  }>(),
+  { rootColor: "", rootTint: "" }
+);
+const emit = defineEmits<{
+  contextmenu: [node: FileNode, event: MouseEvent];
+  close: [node: FileNode];
+}>();
 
 const isExpanded = computed(() => treeState.expanded.has(props.node.path));
 const isOpenInTab = computed(() =>
   tabsState.tabs.some((t) => t.path === props.node.path)
 );
 const isActive = computed(() => activeTab.value?.path === props.node.path);
+const isContextSelected = computed(() => treeState.contextPath === props.node.path);
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -29,12 +43,21 @@ function onClick() {
 </script>
 
 <template>
-  <div>
+  <div :style="depth === 0 && rootTint ? { '--ws-tint': rootTint } : undefined">
     <div
       class="tree-row"
-      :class="{ active: isActive, opened: isOpenInTab && !isActive }"
-      :style="{ paddingLeft: depth * 14 + 8 + 'px' }"
+      :class="{
+        active: isActive,
+        opened: isOpenInTab && !isActive,
+        'root-row': depth === 0,
+        'context-selected': isContextSelected,
+      }"
+      :style="{
+        paddingLeft: depth * 14 + 8 + 'px',
+        ...(depth === 0 && props.rootColor ? { borderLeft: `2px solid ${props.rootColor}` } : {}),
+      }"
       @click="onClick"
+      @contextmenu.prevent="emit('contextmenu', node, $event)"
       :title="node.path"
     >
       <span class="chevron" :class="{ expanded: isExpanded }" v-if="node.is_dir">
@@ -43,20 +66,45 @@ function onClick() {
         </svg>
       </span>
       <span class="icon" v-else></span>
-      <svg v-if="node.is_dir" class="node-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+      <svg
+        v-if="node.is_dir"
+        class="node-icon"
+        width="13"
+        height="13"
+        viewBox="0 0 16 16"
+        fill="none"
+        :stroke="depth === 0 && rootColor ? rootColor : 'currentColor'"
+        stroke-width="1.3"
+      >
         <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
       </svg>
-      <svg v-else class="node-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-        <path d="M9.5 1.5H4A1.5 1.5 0 0 0 2.5 3v10A1.5 1.5 0 0 0 4 14.5h8A1.5 1.5 0 0 0 13.5 13V5.5l-4-4z" />
-        <path d="M9.5 1.5v4h4" />
-      </svg>
-      <span class="name">{{ node.name }}</span>
+      <FileTypeIcon v-else class="node-icon" :path="node.path" :name="node.name" :size="13" />
+      <span class="name" :class="{ 'root-name': depth === 0 && !!rootColor }">{{ node.name }}</span>
       <span class="size" v-if="!node.is_dir && node.size != null && node.size < 1024 * 512">
         {{ formatSize(node.size) }}
       </span>
+      <span
+        v-if="depth === 0 && node.is_dir"
+        class="close-root"
+        :title="t('tree.closeThisFolder')"
+        @click.stop="emit('close', node)"
+      >
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+          <line x1="3" y1="3" x2="13" y2="13" /><line x1="13" y1="3" x2="3" y2="13" />
+        </svg>
+      </span>
     </div>
     <div v-if="node.is_dir && isExpanded && node.children && node.children.length">
-      <TreeItem v-for="child in node.children" :key="child.path" :node="child" :depth="depth + 1" />
+      <TreeItem
+        v-for="child in node.children"
+        :key="child.path"
+        :node="child"
+        :depth="depth + 1"
+        :root-color="rootColor"
+        :root-tint="rootTint"
+        @contextmenu="(n, e) => emit('contextmenu', n, e)"
+        @close="(n) => emit('close', n)"
+      />
     </div>
     <div
       v-else-if="node.is_dir && isExpanded && (!node.children || node.children.length === 0)"
@@ -82,8 +130,18 @@ function onClick() {
   overflow: hidden;
   transition: background 0.1s;
 }
+/* 根文件夹整行淡色底；子树 hover 时用所属文件夹的淡色，形成整体色块 */
 .tree-row:hover {
-  background: var(--hover);
+  background: var(--ws-tint, var(--hover));
+}
+.tree-row.root-row {
+  background: var(--ws-tint);
+}
+.tree-row.root-row:hover {
+  filter: brightness(1.12);
+}
+.root-name {
+  font-weight: 600;
 }
 .tree-row.active {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
@@ -91,6 +149,12 @@ function onClick() {
 }
 .tree-row.opened {
   color: var(--accent);
+}
+/* 右键菜单弹出期间保持选中态，避免鼠标移向菜单后高亮消失 */
+.tree-row.context-selected {
+  background: var(--ws-tint, var(--hover));
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 .chevron {
   display: inline-flex;
@@ -124,5 +188,19 @@ function onClick() {
   height: 22px;
   display: flex;
   align-items: center;
+}
+.close-root {
+  display: none;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: calc(var(--ui-radius, 6px) - 2px);
+  color: var(--muted);
+}
+.tree-row:hover .close-root {
+  display: inline-flex;
+}
+.close-root:hover {
+  background: var(--hover);
+  color: var(--text);
 }
 </style>
