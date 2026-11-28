@@ -40,6 +40,7 @@
     "active": true,
     "category": "DeveloperTool",
     "copyright": "© 2026 NotePlus+",
+    "createUpdaterArtifacts": true,
     "targets": [
       "app",
       "dmg"
@@ -59,6 +60,14 @@
     "macOS": {
       "minimumSystemVersion": "10.15",
       "infoPlist": "Info.plist"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENGQUUzNUJENzE1RUM1N0QKUldSOXhWNXh2VFd1endOQ2NMRk5xdG1VL2Fab3hoeVgxRkhZVnlYWUN4MnZOdVcvSjZHb2JBYnoK",
+      "endpoints": [
+        "https://github.com/jingxuehui/NotePlus-Plus/releases/latest/download/latest.json"
+      ]
     }
   }
 }

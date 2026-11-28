@@ -1,14 +1,18 @@
 import { computed, ref } from "vue";
 import { getVersion } from "@tauri-apps/api/app";
+import { check, type Update } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
 import { settings } from "./settings";
+import { notify } from "./toast";
 import { t } from "@/i18n";
-import {
-  downloadAsset,
-  fetchReleases,
-  restartAndUpdate,
-  type ReleaseAsset,
-  type ReleaseInfo,
-} from "@/commands";
+import { fetchReleases, type ReleaseInfo } from "@/commands";
+
+/**
+ * 应用内自动更新（tauri-plugin-updater）：
+ * 启动后按设置检查新版本 → 下载并校验签名 → 原地替换应用 → 重启生效。
+ * macOS 直接替换 .app bundle；Windows 运行 NSIS 静默安装后重启。
+ * Release 列表（更新日志页）仍走 fetch_releases 拉取 GitHub / Gitee。
+ */
 
 const appVersion = ref(__APP_VERSION__);
 const source = ref<"github" | "gitee">("gitee");
@@ -16,9 +20,12 @@ const releases = ref<ReleaseInfo[]>([]);
 const checking = ref(false);
 const loading = ref(false);
 const loadError = ref("");
+
+const pendingUpdate = ref<Update | null>(null);
 const downloading = ref(false);
-const downloadError = ref("");
-const downloadedPath = ref("");
+const installed = ref(false);
+const installError = ref("");
+const progressPercent = ref<number | null>(null);
 let initialized = false;
 
 function compareVersions(a: string, b: string): number {
@@ -35,66 +42,31 @@ function compareVersions(a: string, b: string): number {
 
 const latest = computed<ReleaseInfo | null>(() => releases.value[0] ?? null);
 const olderReleases = computed(() => releases.value.slice(1));
-const hasUpdate = computed(() => {
-  const r = latest.value;
-  if (!r || !r.tag || settings.ignoredVersion === r.tag) return false;
-  return compareVersions(r.tag, appVersion.value) > 0;
-});
-const isDownloaded = computed(() => !!downloadedPath.value);
-const updateVersion = computed(() => latest.value?.tag ?? "");
+const updateVersion = computed(() => pendingUpdate.value?.version ?? "");
+const hasUpdate = computed(
+  () => !!pendingUpdate.value && pendingUpdate.value.version !== settings.ignoredVersion
+);
+const isDownloaded = computed(() => installed.value);
 const downloadState = computed<"idle" | "downloading" | "done" | "error">(() => {
   if (!hasUpdate.value) return "idle";
   if (downloading.value) return "downloading";
-  if (isDownloaded.value) return "done";
-  if (downloadError.value) return "error";
+  if (installed.value) return "done";
+  if (installError.value) return "error";
   return "idle";
 });
 
-/** 按当前平台挑选安装包：macOS 优先 aarch64 dmg */
-function pickAsset(release: ReleaseInfo): ReleaseAsset | null {
-  const assets = release.assets ?? [];
-  const ua = navigator.userAgent.toLowerCase();
-  if (ua.includes("windows")) {
-    return assets.find((a) => /\.msi$/i.test(a.name))
-      ?? assets.find((a) => /\.exe$/i.test(a.name))
-      ?? null;
-  }
-  if (ua.includes("linux")) {
-    return assets.find((a) => /\.appimage$/i.test(a.name))
-      ?? assets.find((a) => /\.deb$/i.test(a.name))
-      ?? null;
-  }
-  return assets.find((a) => /aarch64.*\.dmg$/i.test(a.name))
-    ?? assets.find((a) => /\.dmg$/i.test(a.name))
-    ?? assets.find((a) => /\.app\.tar\.gz$/i.test(a.name))
-    ?? null;
-}
+/** 更新说明：优先 updater manifest 的 notes，回退 release 列表里的正文 */
+const updateNotes = computed(() => {
+  const body = pendingUpdate.value?.body?.trim();
+  if (body) return body;
+  const matched = releases.value.find(
+    (r) => compareVersions(r.tag, updateVersion.value) === 0
+  );
+  return matched?.body ?? "";
+});
 
-/** 后台自动下载：缓存中已有则立即复用；检查/下载中不改变任何按钮状态 */
-async function ensureDownloaded() {
-  const r = latest.value;
-  if (!hasUpdate.value || !r || downloading.value || downloadedPath.value) return;
-  const asset = pickAsset(r);
-  if (!asset) {
-    downloadError.value = t("uc.noAsset");
-    return;
-  }
-  downloading.value = true;
-  downloadError.value = "";
-  try {
-    const result = await downloadAsset(asset.downloadUrl, asset.name);
-    downloadedPath.value = result.path;
-  } catch (e) {
-    downloadError.value = e instanceof Error ? e.message : String(e);
-  } finally {
-    downloading.value = false;
-  }
-}
-
-async function checkForUpdates() {
-  if (loading.value) return;
-  loading.value = true;
-  loadError.value = "";
+/** 拉取 releases（更新日志页展示），失败不影响应用内更新主流程 */
+async function refreshReleases() {
   try {
     const data = await fetchReleases(source.value);
     if (!Array.isArray(data)) throw new Error(t("uc.badData"));
@@ -107,9 +79,23 @@ async function checkForUpdates() {
       prerelease: !!r.prerelease,
       assets: Array.isArray(r.assets) ? r.assets : [],
     }));
-    if (settings.autoUpdate) void ensureDownloaded();
   } catch (e) {
     releases.value = [];
+    loadError.value = e instanceof Error ? e.message : String(e);
+  }
+}
+
+async function checkForUpdates() {
+  if (loading.value) return;
+  loading.value = true;
+  loadError.value = "";
+  try {
+    await refreshReleases();
+    if (!pendingUpdate.value && !installed.value) {
+      const update = await check();
+      pendingUpdate.value = update ?? null;
+    }
+  } catch (e) {
     loadError.value = e instanceof Error ? e.message : String(e);
   } finally {
     loading.value = false;
@@ -126,20 +112,82 @@ async function refreshManually() {
   }
 }
 
+/** 下载并安装更新（原地替换应用 / 静默运行安装器），完成后需重启生效 */
+async function downloadAndInstall() {
+  const update = pendingUpdate.value;
+  if (!update || downloading.value || installed.value) return;
+  downloading.value = true;
+  installError.value = "";
+  progressPercent.value = 0;
+  let downloaded = 0;
+  let total = 0;
+  try {
+    await update.downloadAndInstall((event) => {
+      if (event.event === "Started") {
+        total = event.data.contentLength ?? 0;
+        downloaded = 0;
+      } else if (event.event === "Progress") {
+        downloaded += event.data.chunkLength ?? 0;
+        if (total > 0) progressPercent.value = Math.min(100, Math.round((downloaded / total) * 100));
+      } else if (event.event === "Finished") {
+        progressPercent.value = 100;
+      }
+    });
+    // 保留 pendingUpdate：「重启应用」按钮与徽标依赖 hasUpdate
+    installed.value = true;
+    // 安装完成后提示并自动重启（与 dbx 行为一致），toast 留出展示时间
+    notify(t("uc.autoInstalled", { tag: update.version }));
+    window.setTimeout(() => void relaunch(), 1800);
+  } catch (e) {
+    installError.value = e instanceof Error ? e.message : String(e);
+    progressPercent.value = null;
+  } finally {
+    downloading.value = false;
+  }
+}
+
+/** 重启应用加载新版本（更新已安装时） */
+async function restartToUpdate() {
+  if (!installed.value) return;
+  await relaunch();
+}
+
 async function install() {
-  if (!downloadedPath.value) return;
-  await restartAndUpdate(downloadedPath.value);
+  if (installed.value) {
+    await restartToUpdate();
+    return;
+  }
+  if (!pendingUpdate.value) return;
+  await downloadAndInstall();
+  if (!installed.value && installError.value) {
+    notify(t("uc.updateFailed", { err: installError.value }));
+  }
 }
 
 function ignore() {
-  const r = latest.value;
-  if (!r) return;
-  settings.ignoredVersion = r.tag;
-  downloadedPath.value = "";
-  downloadError.value = "";
+  if (!pendingUpdate.value) return;
+  settings.ignoredVersion = pendingUpdate.value.version;
+  pendingUpdate.value = null;
+  installError.value = "";
+  progressPercent.value = null;
 }
 
-/** 启动时初始化：更新按钮隐藏时不做后台检查与下载 */
+/** 自动更新：有新版本时后台下载安装，安装完成后由 downloadAndInstall 统一触发重启 */
+async function autoUpdate() {
+  await checkForUpdates();
+  const update = pendingUpdate.value;
+  if (!update || update.version === settings.ignoredVersion) return;
+  try {
+    await downloadAndInstall();
+    if (!installed.value && installError.value) {
+      notify(t("uc.updateFailed", { err: installError.value }));
+    }
+  } catch (e) {
+    notify(t("uc.updateFailed", { err: e instanceof Error ? e.message : String(e) }));
+  }
+}
+
+/** 启动时初始化：自动更新关闭时不做后台检查 */
 function initUpdater() {
   if (initialized) return;
   initialized = true;
@@ -148,7 +196,7 @@ function initUpdater() {
     .catch(() => { /* 使用编译期版本 */ });
   if (settings.autoUpdate && settings.toolbar.updateButton) {
     // 延后到启动高峰之后，避免与会话恢复争抢网络与磁盘
-    window.setTimeout(() => void checkForUpdates(), 8000);
+    window.setTimeout(() => void autoUpdate().catch(() => {}), 8000);
   }
 }
 
@@ -160,16 +208,20 @@ export const updater = {
   downloading,
   loading,
   loadError,
-  downloadError,
+  installError,
+  progressPercent,
+  installed,
   latest,
   olderReleases,
   hasUpdate,
   isDownloaded,
   updateVersion,
+  updateNotes,
   downloadState,
   checkForUpdates,
   refreshManually,
-  ensureDownloaded,
+  downloadAndInstall,
+  restartToUpdate,
   install,
   ignore,
   initUpdater,

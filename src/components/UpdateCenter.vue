@@ -14,14 +14,19 @@ const {
   loading,
   loadError,
   releases,
-  downloadState,
   downloading,
-  downloadError,
+  installed,
+  installError,
+  progressPercent,
   latest,
+  updateVersion,
+  updateNotes,
   olderReleases,
   hasUpdate,
   checkForUpdates,
-  ensureDownloaded,
+  downloadAndInstall,
+  restartToUpdate,
+  refreshManually,
 } = updater;
 
 type TabId = "app" | "changelog";
@@ -125,7 +130,15 @@ function restoreIgnored() {
 
 async function restartUpdate() {
   try {
-    await updater.install();
+    await restartToUpdate();
+  } catch (e) {
+    notify(e instanceof Error ? e.message : String(e));
+  }
+}
+
+async function installUpdate() {
+  try {
+    await downloadAndInstall();
   } catch (e) {
     notify(e instanceof Error ? e.message : String(e));
   }
@@ -190,7 +203,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
               </template>
               <template v-else>
                 <p v-if="hasUpdate" class="uc-message">
-                  {{ t("uc.updateMsg", { tag: latest?.tag ?? "", ver: appVersion }) }}
+                  {{ t("uc.updateMsg", { tag: updateVersion || (latest?.tag ?? ""), ver: appVersion }) }}
                   <span v-if="latest?.prerelease" class="uc-pre">{{ t("uc.pre") }}</span>
                 </p>
                 <p v-else class="uc-message muted">
@@ -201,8 +214,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
                   <template v-else>{{ t("uc.upToDate", { ver: appVersion }) }}</template>
                 </p>
 
-                <div v-if="parseBody(latest?.body ?? '').length" class="uc-notes">
-                  <template v-for="(b, i) in parseBody(latest?.body ?? '')" :key="i">
+                <div v-if="parseBody(updateNotes ?? '').length" class="uc-notes">
+                  <template v-for="(b, i) in parseBody(updateNotes ?? '')" :key="i">
                     <div v-if="b.type === 'heading'" class="uc-md-heading">{{ b.text }}</div>
                     <div v-else-if="b.type === 'item'" class="uc-md-item">{{ b.text }}</div>
                     <div v-else class="uc-md-text">{{ b.text }}</div>
@@ -211,12 +224,17 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
                 <div v-else class="uc-notes muted">{{ t("uc.seeRelease") }}</div>
 
                 <p v-if="checking || loading" class="uc-inline"><span class="uc-spinner sm"></span> {{ t("uc.checking") }}</p>
-                <p v-if="downloadState === 'done'" class="uc-inline done">
-                  {{ t("uc.downloaded", { tag: latest?.tag ?? "" }) }}
+                <p v-if="downloading" class="uc-inline">
+                  <span class="uc-spinner sm"></span>
+                  {{ t("uc.downloading") }}
+                  <span v-if="progressPercent !== null" class="uc-progress-num">{{ progressPercent }}%</span>
                 </p>
-                <p v-if="downloadState === 'error'" class="uc-inline error">
-                  {{ t("uc.downloadFailed", { err: downloadError ?? "" }) }}
-                  <button class="uc-link" @click="ensureDownloaded">{{ t("uc.retryDownload") }}</button>
+                <p v-if="installed" class="uc-inline done">
+                  {{ t("uc.installed", { tag: updateVersion || (latest?.tag ?? "") }) }}
+                </p>
+                <p v-if="installError" class="uc-inline error">
+                  {{ t("uc.updateFailed", { err: installError }) }}
+                  <button class="uc-link" @click="installUpdate">{{ t("uc.retry") }}</button>
                 </p>
 
                 <div v-if="olderReleases.length" class="uc-history">
@@ -248,6 +266,12 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
                   <p class="uc-muted small">{{ t("uc.changelogDesc") }}</p>
                 </div>
                 <div class="uc-head-actions">
+                  <div class="uc-select-wrap">
+                    <select v-model="source">
+                      <option value="gitee">Gitee</option>
+                      <option value="github">GitHub</option>
+                    </select>
+                  </div>
                   <button class="uc-btn sm" :disabled="checking || loading" @click="checkUpdate">{{ t("titlebar.checkUpdate") }}</button>
                   <button class="uc-btn sm" @click="openDownloadPage">{{ t("uc.viewOnline") }}</button>
                 </div>
@@ -283,25 +307,16 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
         </div>
 
         <footer v-if="activeTab === 'app'" class="uc-footer">
-          <div v-if="hasUpdate && downloadState !== 'done' && !downloading" class="uc-source">
-            <span class="uc-muted small">{{ t("uc.source") }}</span>
-            <div class="uc-select-wrap">
-              <select v-model="source">
-                <option value="gitee">Gitee</option>
-                <option value="github">GitHub</option>
-              </select>
-            </div>
-          </div>
           <span class="uc-spacer"></span>
           <template v-if="hasUpdate">
             <button class="uc-btn ghost" @click="ignoreVersion">{{ t("uc.ignoreVersion") }}</button>
             <button class="uc-btn" @click="openDownloadPage">{{ t("uc.openDownload") }}</button>
             <div v-if="downloading" class="uc-progress">
-              <span>{{ t("uc.downloading") }}</span>
-              <div class="uc-progress-track"><div class="uc-progress-fill"></div></div>
+              <span>{{ t("uc.downloading") }}<template v-if="progressPercent !== null"> {{ progressPercent }}%</template></span>
+              <div class="uc-progress-track"><div class="uc-progress-fill" :style="{ width: (progressPercent ?? 0) + '%' }"></div></div>
             </div>
-            <button v-else-if="downloadState === 'done'" class="uc-btn primary" :title="t('uc.restartTip')" @click="restartUpdate">{{ t("uc.restartUpdate") }}</button>
-            <button v-else class="uc-btn primary" @click="ensureDownloaded">{{ t("uc.backgroundDownload") }}</button>
+            <button v-else-if="installed" class="uc-btn primary" :title="t('uc.restartTip')" @click="restartUpdate">{{ t("uc.restartUpdate") }}</button>
+            <button v-else class="uc-btn primary" @click="installUpdate">{{ t("uc.installNow") }}</button>
           </template>
           <button v-else class="uc-btn" @click="openDownloadPage">{{ t("uc.openDownload") }}</button>
         </footer>
@@ -616,14 +631,10 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
 .uc-progress { display: flex; flex-direction: column; gap: 4px; width: 160px; color: var(--muted); font-size: 11px; }
 .uc-progress-track { height: 6px; border-radius: 3px; background: var(--hover); overflow: hidden; }
 .uc-progress-fill {
-  width: 50%;
   height: 100%;
   border-radius: 3px;
   background: var(--accent);
-  animation: uc-pulse 1.4s ease-in-out infinite;
+  transition: width 0.3s ease;
 }
-@keyframes uc-pulse {
-  0%, 100% { transform: translateX(-30%); opacity: 0.5; }
-  50% { transform: translateX(30%); opacity: 1; }
-}
+.uc-progress-num { color: var(--accent); font-variant-numeric: tabular-nums; }
 </style>

@@ -949,6 +949,8 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             // 系统外观读取放到后台线程，避免同步 defaults 子进程阻塞窗口创建
             spawn_system_theme_watcher(app.handle().clone());

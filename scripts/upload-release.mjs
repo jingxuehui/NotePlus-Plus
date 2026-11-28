@@ -5,7 +5,7 @@
 //   2. 本机文件 ~/.noteplus-release.env，内容格式：
 //      GH_TOKEN=github_pat_xxx
 //      GITEE_TOKEN=xxx
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -37,19 +37,67 @@ function getVersion() {
   return conf.match(/"version"\s*:\s*"([^"]+)"/)[1];
 }
 
-// ---------- 查找 dmg 产物 ----------
+// ---------- 查找打包产物（dmg / 应用内更新包 / Windows 安装器及签名） ----------
 function findArtifacts() {
   const dir = join(root, "src-tauri", "target", "release", "bundle");
   const out = [];
-  for (const sub of ["dmg", "macos"]) {
+  for (const sub of ["dmg", "macos", "nsis", "msi"]) {
     const p = join(dir, sub);
     if (!existsSync(p)) continue;
     for (const f of readdirSync(p)) {
-      if (f.endsWith(".dmg") || f.endsWith(".app.tar.gz")) out.push(join(p, f));
+      if (
+        f.endsWith(".dmg") ||
+        f.endsWith(".app.tar.gz") ||
+        f.endsWith(".app.tar.gz.sig") ||
+        f.endsWith(".exe") ||
+        f.endsWith(".exe.sig") ||
+        f.endsWith(".msi") ||
+        f.endsWith(".msi.sig")
+      ) {
+        out.push(join(p, f));
+      }
     }
   }
   if (out.length === 0) throw new Error("未找到打包产物，请先执行 pnpm release");
   return out;
+}
+
+// ---------- 生成应用内更新清单 latest.json ----------
+// updater 端点固定为 GitHub latest release：releases/latest/download/latest.json
+// 平台 URL 指向对应 release 资产（macOS .app.tar.gz / Windows NSIS 安装器），
+// signature 取对应 .sig 文件的完整内容。
+function makeLatestJson(version, artifacts) {
+  const byName = new Map(artifacts.map((f) => [f.split("/").pop(), f]));
+  const base = `https://github.com/jingxuehui/NotePlus-Plus/releases/download/v${version}`;
+  const platforms = {};
+  const macTar = [...byName.keys()].find((n) => n.endsWith(".app.tar.gz"));
+  if (macTar && byName.has(`${macTar}.sig`)) {
+    platforms["darwin-aarch64"] = {
+      signature: readFileSync(byName.get(`${macTar}.sig`), "utf8"),
+      url: `${base}/${macTar}`,
+    };
+  }
+  const winExe = [...byName.keys()].find((n) => n.endsWith(".exe"));
+  if (winExe && byName.has(`${winExe}.sig`)) {
+    platforms["windows-x86_64"] = {
+      signature: readFileSync(byName.get(`${winExe}.sig`), "utf8"),
+      url: `${base}/${winExe}`,
+    };
+  }
+  if (Object.keys(platforms).length === 0) {
+    console.warn("警告：缺少带签名的更新产物（*.app.tar.gz / *.exe + *.sig），跳过生成 latest.json");
+    return null;
+  }
+  const latest = {
+    version,
+    notes: releaseBody(version),
+    pub_date: new Date().toISOString(),
+    platforms,
+  };
+  const outPath = join(root, "src-tauri", "target", "release", "bundle", "latest.json");
+  writeFileSync(outPath, `${JSON.stringify(latest, null, 2)}\n`);
+  console.log(`已生成 latest.json（${Object.keys(platforms).join(", ")}）`);
+  return outPath;
 }
 
 async function request(url, { method = "GET", headers = {}, body } = {}) {
@@ -88,13 +136,21 @@ async function pushGitHub(version, artifacts, token) {
     });
   }
   const uploadUrl = release.upload_url.split("{")[0];
-  const dmgRe = /^NotePlus\+_\d+\.\d+\.\d+_aarch64\.dmg$/;
-  for (const file of artifacts.filter((f) => dmgRe.test(f.split("/").pop()))) {
+  for (const file of artifacts) {
     const name = file.split("/").pop();
     const existing = (release.assets ?? []).find((a) => a.name === name);
     if (existing) {
-      console.log(`GitHub: ${name} 已存在，跳过`);
-      continue;
+      // latest.json 每次发布都可能变化（pub_date / notes），存在则覆盖
+      if (name === "latest.json") {
+        await request(
+          `https://api.github.com/repos/${repo}/releases/assets/${existing.id}`,
+          { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }
+        );
+        console.log("GitHub: 已删除旧 latest.json，准备覆盖");
+      } else {
+        console.log(`GitHub: ${name} 已存在，跳过`);
+        continue;
+      }
     }
     await request(`${uploadUrl}?name=${encodeURIComponent(name)}`, {
       method: "POST",
@@ -137,9 +193,9 @@ async function pushGitee(version, artifacts, token) {
     );
   }
   if (!release?.id) throw new Error(`Gitee 创建发行版失败: ${JSON.stringify(release).slice(0, 300)}`);
-  // 精确匹配正式 dmg 命名，排除 hdiutil 的 rw.* 残留临时文件
-  const dmgRe = /^NotePlus\+_\d+\.\d+\.\d+_aarch64\.dmg$/;
-  for (const file of artifacts.filter((f) => dmgRe.test(f.split("/").pop()))) {
+  // 上传 dmg 与 Windows 安装器（.sig 与 latest.json 仅 GitHub 需要）
+  const giteeRe = /\.(dmg|exe|msi)$/;
+  for (const file of artifacts.filter((f) => giteeRe.test(f.split("/").pop()))) {
     const name = file.split("/").pop();
     const norm = (s) => s.replace(/\+/g, " ").replace(/\s+/g, " ").trim();
     const existing = (release.assets ?? []).some((a) => norm(a.name) === norm(name));
@@ -166,6 +222,8 @@ async function pushGitee(version, artifacts, token) {
 const tokens = loadTokens();
 const version = getVersion();
 const artifacts = findArtifacts();
+const latestJson = makeLatestJson(version, artifacts);
+if (latestJson) artifacts.push(latestJson);
 console.log(`版本 ${version}，产物: ${artifacts.map((f) => f.split("/").pop()).join(", ")}`);
 
 const failed = [];
