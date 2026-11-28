@@ -332,6 +332,30 @@ export function renameTab(id: number, name: string): void {
   if (trimmed) tab.name = trimmed;
 }
 
+/** 文件树重命名后：同步已打开标签的路径与显示名（含该文件夹下所有子文件） */
+export function retargetRenamedPath(oldPath: string, newPath: string): void {
+  const norm = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "");
+  const from = norm(oldPath);
+  const to = norm(newPath);
+  const prefix = `${from}/`;
+  for (const tab of tabsState.tabs) {
+    if (!tab.path) continue;
+    const p = norm(tab.path);
+    if (p === from) {
+      tab.path = newPath;
+      tab.name = baseName(newPath);
+      tab.language = languageName(newPath);
+      tab.languageOverride = null;
+      if (viewRef.current && tabsState.activeId === tab.id) {
+        applyTabLanguage(viewRef.current, tab);
+      }
+    } else if (p.startsWith(prefix)) {
+      const rel = tab.path.slice(oldPath.length);
+      tab.path = newPath + rel;
+    }
+  }
+}
+
 /** 已固定的标签数量（标签栏用它画分组分隔） */
 export const pinnedCount = computed(
   () => tabsState.tabs.filter((t) => t.pinned).length

@@ -69,6 +69,11 @@ export function createDir(path: string): Promise<void> {
   return invoke("create_dir", { path });
 }
 
+/** 重命名文件或文件夹，返回新的完整路径 */
+export function renamePath(path: string, newName: string): Promise<string> {
+  return invoke("rename_path", { path, newName });
+}
+
 /** 删除文件或文件夹（文件夹递归删除） */
 export function deletePath(path: string, isDir: boolean): Promise<void> {
   return invoke("delete_path", { path, isDir });

@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { FileNode } from "@/commands";
-import { toggleExpand, treeState } from "@/stores/filetree";
+import {
+  toggleExpand,
+  treeState,
+  inlineInput,
+  inlineValue,
+  startInlineRename,
+  commitInlineRename,
+  commitInlineCreate,
+  cancelInline,
+} from "@/stores/filetree";
 import { tabsState, activeTab, openPath } from "@/stores/tabs";
 import { t } from "@/i18n";
 import FileTypeIcon from "./FileTypeIcon.vue";
@@ -26,11 +35,21 @@ const isOpenInTab = computed(() =>
 );
 const isActive = computed(() => activeTab.value?.path === props.node.path);
 const isContextSelected = computed(() => treeState.contextPath === props.node.path);
+const isRenaming = computed(() => treeState.editingPath === props.node.path);
+const isCreatingHere = computed(
+  () => props.node.is_dir && treeState.creatingIn === props.node.path
+);
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function setInlineInputRef(el: unknown) {
+  if (isRenaming.value || isCreatingHere.value) {
+    inlineInput.value = (el as HTMLInputElement | null) ?? null;
+  }
 }
 
 function onClick() {
@@ -58,7 +77,8 @@ function onClick() {
       }"
       @click="onClick"
       @contextmenu.prevent="emit('contextmenu', node, $event)"
-      :title="node.path"
+      @keydown.f2.prevent="startInlineRename(node.path, node.name)"
+      tabindex="0"
     >
       <span class="chevron" :class="{ expanded: isExpanded }" v-if="node.is_dir">
         <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
@@ -79,7 +99,19 @@ function onClick() {
         <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
       </svg>
       <FileTypeIcon v-else class="node-icon" :path="node.path" :name="node.name" :size="13" />
-      <span class="name" :class="{ 'root-name': depth === 0 && !!rootColor }">{{ node.name }}</span>
+      <input
+        v-if="isRenaming"
+        :ref="setInlineInputRef"
+        v-model="inlineValue"
+        class="inline-name-input"
+        spellcheck="false"
+        @click.stop
+        @contextmenu.prevent
+        @keydown.enter.prevent="commitInlineRename(node.path)"
+        @keydown.esc.prevent="cancelInline"
+        @blur="commitInlineRename(node.path)"
+      />
+      <span v-else class="name" :class="{ 'root-name': depth === 0 && !!rootColor }">{{ node.name }}</span>
       <span class="size" v-if="!node.is_dir && node.size != null && node.size < 1024 * 512">
         {{ formatSize(node.size) }}
       </span>
@@ -94,7 +126,38 @@ function onClick() {
         </svg>
       </span>
     </div>
-    <div v-if="node.is_dir && isExpanded && node.children && node.children.length">
+    <div v-if="node.is_dir && isExpanded && (isCreatingHere || (node.children && node.children.length))">
+      <div
+        v-if="isCreatingHere"
+        class="tree-row inline-create-row"
+        :style="{ paddingLeft: (depth + 1) * 14 + 8 + 'px' }"
+      >
+        <span class="icon"></span>
+        <svg
+          v-if="treeState.creatingIsDir"
+          class="node-icon"
+          width="13"
+          height="13"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.3"
+        >
+          <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
+        </svg>
+        <FileTypeIcon v-else class="node-icon" :path="''" :name="inlineValue || 'new'" :size="13" />
+        <input
+          :ref="setInlineInputRef"
+          v-model="inlineValue"
+          class="inline-name-input"
+          spellcheck="false"
+          @click.stop
+          @contextmenu.prevent
+          @keydown.enter.prevent="commitInlineCreate(node.path)"
+          @keydown.esc.prevent="cancelInline"
+          @blur="commitInlineCreate(node.path)"
+        />
+      </div>
       <TreeItem
         v-for="child in node.children"
         :key="child.path"
@@ -107,7 +170,7 @@ function onClick() {
       />
     </div>
     <div
-      v-else-if="node.is_dir && isExpanded && (!node.children || node.children.length === 0)"
+      v-else-if="node.is_dir && isExpanded && !isCreatingHere && (!node.children || node.children.length === 0)"
       class="empty-dir text-muted"
       :style="{ paddingLeft: (depth + 1) * 14 + 28 + 'px' }"
     >
@@ -182,6 +245,25 @@ function onClick() {
   font-size: 10px;
   color: var(--muted);
   opacity: 0.7;
+}
+.inline-name-input {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  padding: 0 4px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: calc(var(--ui-radius, 6px) - 2px);
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+}
+.inline-create-row .icon {
+  width: 12px;
+  flex-shrink: 0;
+}
+.tree-row:focus {
+  outline: none;
 }
 .empty-dir {
   font-size: 11px;

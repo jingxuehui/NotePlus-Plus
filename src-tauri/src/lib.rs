@@ -411,6 +411,19 @@ fn create_dir(path: String) -> Result<(), String> {
     fs::create_dir_all(p).map_err(|e| format!("无法创建文件夹 {path}: {e}"))
 }
 
+/// 重命名文件或文件夹（同一目录下改名；目标已存在时报错）
+#[tauri::command]
+fn rename_path(path: String, new_name: String) -> Result<String, String> {
+    let p = Path::new(&path);
+    let parent = p.parent().ok_or_else(|| "无法定位文件所在目录".to_string())?;
+    let target = parent.join(&new_name);
+    if target.exists() {
+        return Err(format!("「{new_name}」已存在"));
+    }
+    fs::rename(p, &target).map_err(|e| format!("无法重命名「{path}」: {e}"))?;
+    Ok(target.to_string_lossy().into_owned())
+}
+
 /// 删除文件或文件夹（文件夹递归删除；拒绝删除根目录；不存在时视为已删除）
 #[tauri::command]
 fn delete_path(path: String, is_dir: bool) -> Result<(), String> {
@@ -950,6 +963,7 @@ pub fn run() {
             read_dir_tree,
             create_file,
             create_dir,
+            rename_path,
             delete_path,
             reveal_in_finder,
             fetch_releases,

@@ -1,22 +1,23 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
-import type { FileNode } from "@/commands";
+import { ref } from "vue";
+import { type FileNode, revealInFinder } from "@/commands";
 import {
   treeState,
   refresh,
   setShowHidden,
   loadRoot,
   removeRoot,
-  createIn,
   deleteEntry,
+  startInlineRename,
+  startInlineCreate,
 } from "@/stores/filetree";
 import {
   openFolderWithDialog,
-  openPath,
   tabsState,
   removeTab,
   saveTab,
 } from "@/stores/tabs";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { confirmChoice } from "@/stores/ui";
 import { notify } from "@/stores/toast";
 import { t } from "@/i18n";
@@ -68,44 +69,41 @@ function closeMenu() {
   treeState.contextPath = null;
 }
 
-// ---------- 新建输入弹窗 ----------
-interface CreateState {
-  dir: string;
-  isDir: boolean;
-  name: string;
-}
-
-const creating = ref<CreateState | null>(null);
-const nameInput = ref<HTMLInputElement | null>(null);
-
+/** 新建 / 重命名改为文件树行内输入 */
 function beginCreate(isDir: boolean) {
   if (!menu.value) return;
   const dir = menu.value.targetDir;
   closeMenu();
-  creating.value = { dir, isDir, name: "" };
-  void nextTick(() => nameInput.value?.focus());
+  startInlineCreate(dir, isDir);
 }
 
-function cancelCreate() {
-  creating.value = null;
+function beginRename() {
+  if (!menu.value) return;
+  const { nodePath, nodeName } = menu.value;
+  closeMenu();
+  startInlineRename(nodePath, nodeName);
 }
 
-async function commitCreate() {
-  const state = creating.value;
-  if (!state) return;
-  const name = state.name.trim();
-  if (!name) {
-    notify(t("tree.nameRequired"), true);
-    return;
-  }
-  if (/[\\/]/.test(name)) {
-    notify(t("tree.nameInvalid"), true);
-    return;
-  }
+/** 复制节点绝对路径 */
+async function copyNodePath() {
+  const path = menu.value?.nodePath;
+  closeMenu();
+  if (!path) return;
   try {
-    const path = await createIn(state.dir, name, state.isDir);
-    creating.value = null;
-    if (!state.isDir) await openPath(path);
+    await writeText(path);
+    notify(t("common.copied"), false);
+  } catch {
+    notify(t("common.copyFailed"), true);
+  }
+}
+
+/** 在 Finder / 资源管理器中显示（Rust 命令已按平台适配） */
+async function revealSelected() {
+  const path = menu.value?.nodePath;
+  closeMenu();
+  if (!path) return;
+  try {
+    await revealInFinder(path);
   } catch (e) {
     notify(typeof e === "string" ? e : String(e), true);
   }
@@ -185,10 +183,6 @@ async function deleteSelected() {
     notify(typeof e === "string" ? e : String(e), true);
   }
 }
-
-const createTitle = computed(() =>
-  creating.value?.isDir ? t("tree.createFolder") : t("tree.createFile")
-);
 
 /** 按路径稳定分配区分色：关闭某个文件夹后其它文件夹颜色不变 */
 function workspaceIndex(path: string): number {
@@ -285,6 +279,28 @@ function rootTint(path: string): string {
           <span>{{ t("tree.newFolder") }}</span>
         </button>
         <div class="tree-menu-sep"></div>
+        <button class="tree-menu-item" @click="beginRename">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+            <path d="M2 12.5 3.5 9l7-7 3.5 3.5-7 7L2 12.5z" />
+            <path d="M9 4.5l3.5 3.5" />
+          </svg>
+          <span>{{ t("tree.rename") }}</span>
+        </button>
+        <button class="tree-menu-item" @click="copyNodePath">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+            <rect x="5" y="5" width="9" height="9" rx="1.5" />
+            <path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2H3.5A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" />
+          </svg>
+          <span>{{ t("tree.copyPath") }}</span>
+        </button>
+        <button class="tree-menu-item" @click="revealSelected">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+            <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
+            <circle cx="8" cy="8" r="2" />
+          </svg>
+          <span>{{ t("tree.reveal") }}</span>
+        </button>
+        <div class="tree-menu-sep"></div>
         <button class="tree-menu-item danger" @click="deleteSelected">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
             <path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 9h5.8l.6-9M6.5 7v4M9.5 7v4" />
@@ -300,25 +316,6 @@ function rootTint(path: string): string {
             <span>{{ t("tree.closeThisFolder") }}</span>
           </button>
         </template>
-      </div>
-
-      <div v-if="creating" class="tree-input-mask" @click.self="cancelCreate">
-        <div class="tree-input-box">
-          <h3 class="font-semibold text-[14px]">{{ createTitle }}</h3>
-          <p class="mt-1 text-[12px] text-muted truncate" :title="creating.dir">{{ creating.dir }}</p>
-          <input
-            ref="nameInput"
-            v-model="creating.name"
-            class="np-input mt-3 w-full"
-            spellcheck="false"
-            @keydown.enter.prevent="commitCreate"
-            @keydown.esc.prevent="cancelCreate"
-          />
-          <div class="mt-4 flex justify-end gap-2">
-            <button class="np-btn" @click="cancelCreate">{{ t("common.cancel") }}</button>
-            <button class="np-btn primary" @click="commitCreate">{{ t("common.confirm") }}</button>
-          </div>
-        </div>
       </div>
     </Teleport>
   </div>
@@ -371,23 +368,5 @@ function rootTint(path: string): string {
   height: 1px;
   margin: 4px 6px;
   background: var(--border);
-}
-.tree-input-mask {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 18vh;
-  z-index: 130;
-}
-.tree-input-box {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: calc(var(--ui-radius, 6px) + 6px);
-  padding: 20px 22px;
-  width: 380px;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
 }
 </style>

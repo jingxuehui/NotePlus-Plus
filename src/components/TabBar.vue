@@ -156,6 +156,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
         @blur="commitRename(tab.id)"
       />
       <span class="tab-name" v-else>{{ tab.name }}</span>
+      <span class="dirty-dot" v-if="tab.dirty" :title="t('tab.dirtyTip')"></span>
       <span
         class="pin-btn"
         :class="{ on: tab.pinned }"
@@ -250,6 +251,15 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* 未保存状态：文件名后的小圆点，颜色跟随强调色 */
+.dirty-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px var(--accent-edge);
 }
 .tab-rename {
   flex: 1;
