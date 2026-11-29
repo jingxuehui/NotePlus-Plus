@@ -49,7 +49,7 @@ import {
   findNextMatch,
   findPrevMatch,
 } from "./find/bridge";
-import { formatJsonDocument } from "./editor/format";
+import { formatDocument } from "./editor/format";
 import { isMac, isWindows } from "./utils/platform";
 
 // ---------- 启动动画（Splash）：等会话恢复完成后再淡出 ----------
@@ -174,7 +174,7 @@ registerCommands([
   { id: "file.saveAs", title: t("palette.cmd.saveAs"), group: t("palette.groupFile"), shortcut: "⇧⌘S", keywords: "save as", run: () => { if (activeTab.value) saveTabAs(activeTab.value); } },
   { id: "file.saveAll", title: t("palette.cmd.saveAll"), group: t("palette.groupFile"), shortcut: "⌥⌘S", keywords: "save all", run: () => saveAll() },
   { id: "edit.find", title: t("palette.cmd.find"), group: t("palette.groupEdit"), shortcut: "⌘F", keywords: "find search replace", run: () => openFindWindow() },
-  { id: "edit.formatJson", title: t("palette.cmd.formatJson"), group: t("palette.groupEdit"), shortcut: "⇧⌥F", keywords: "format json pretty", run: () => formatJsonDocument() },
+  { id: "edit.formatJson", title: t("palette.cmd.formatJson"), group: t("palette.groupEdit"), shortcut: "⇧⌥F", keywords: "format json pretty", run: () => formatDocument() },
   { id: "view.settings", title: t("palette.cmd.settings"), group: t("palette.groupView"), shortcut: "⌘,", keywords: "settings preferences", run: () => toggleSettings() },
   { id: "view.mdPreview", title: t("palette.cmd.mdPreview"), group: t("palette.groupView"), shortcut: "⇧⌘V", keywords: "markdown preview 预览", run: () => cycleMdPreview() },
   { id: "view.tools", title: t("palette.cmd.tools"), group: t("palette.groupView"), keywords: "tools", run: () => toggleTools(true) },
@@ -231,7 +231,7 @@ function onKeydown(e: KeyboardEvent) {
   } else if (e.shiftKey && e.altKey && !mod && e.code === "KeyF") {
     // ⇧⌥F：格式化 JSON
     e.preventDefault();
-    formatJsonDocument();
+    formatDocument();
   } else if (mod && (key === "=" || key === "+")) {
     e.preventDefault();
     zoomIn();

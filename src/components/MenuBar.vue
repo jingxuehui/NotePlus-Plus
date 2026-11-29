@@ -2,7 +2,7 @@
 import { settings } from "@/stores/settings";
 import { activeTab } from "@/stores/tabs";
 import { t } from "@/i18n";
-import { formatJsonDocument } from "@/editor/format";
+import { formatDocument } from "@/editor/format";
 
 const emit = defineEmits<{
   new: [];
@@ -84,7 +84,7 @@ function orderOf(key: string): number {
       :style="{ order: orderOf('format') }"
       :title="t('titlebar.format')"
       role="menuitem"
-      @click="activeTab && formatJsonDocument()"
+      @click="activeTab && formatDocument()"
     >
       <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
         <path d="M6.2 2.2c-1.5 0-2.1.9-2.1 2.4v1.5c0 1-.5 1.7-1.4 1.9.9.2 1.4.9 1.4 1.9v1.5c0 1.5.6 2.4 2.1 2.4" />

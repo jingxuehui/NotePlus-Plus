@@ -59,7 +59,7 @@ const zhCN: Dict = {
   "titlebar.save": "保存 (⌘S)",
   "titlebar.saveAs": "另存为 (⇧⌘S)",
   "titlebar.saveAll": "全部保存 (⌥⌘S)",
-  "titlebar.format": "格式化 JSON (⇧⌥F)",
+  "titlebar.format": "格式化(⇧⌥F)",
   "titlebar.preview": "预览",
   "titlebar.more": "更多",
   "titlebar.updateDownloaded": "v{v} 已安装，点击重启更新",
@@ -134,7 +134,7 @@ const zhCN: Dict = {
   "sc.findWindow": "查找和替换窗口",
   "sc.sidebar": "显示 / 隐藏侧边栏",
   "sc.comment": "注释当前行",
-  "sc.format": "格式化 JSON",
+  "sc.format": "格式化",
   "sc.zoom": "放大 / 缩小 / 重置字号",
   "sc.settings": "设置",
   "sc.commandPalette": "命令面板",
@@ -190,7 +190,7 @@ const zhCN: Dict = {
   "palette.cmd.saveAs": "另存为…",
   "palette.cmd.saveAll": "全部保存",
   "palette.cmd.find": "查找和替换",
-  "palette.cmd.formatJson": "格式化 JSON",
+  "palette.cmd.formatJson": "格式化",
   "palette.cmd.settings": "打开设置",
   "palette.cmd.mdPreview": "切换 Markdown 预览",
   // ===== Markdown 工具面板 =====
@@ -375,7 +375,7 @@ const zhCN: Dict = {
   "tb.save": "保存文件",
   "tb.saveAs": "另存为",
   "tb.saveAll": "全部保存",
-  "tb.format": "格式化 JSON",
+  "tb.format": "格式化",
   "tb.updateButton": "更新按钮",
   "tb.github": "GitHub 入口",
   "tb.gitee": "Gitee 入口",
@@ -434,9 +434,11 @@ const zhCN: Dict = {
   "dialog.openFile": "打开文件",
   "dialog.openFolder": "打开文件夹",
   "fmt.empty": "当前文档为空",
-  "fmt.error": "JSON 格式错误：{msg}",
-  "fmt.already": "JSON 已是格式化状态",
-  "fmt.done": "已格式化 JSON",
+  "fmt.unsupported": "当前文件类型不支持格式化（仅支持 JSON / XML）",
+  "fmt.jsonError": "JSON 格式错误：{msg}",
+  "fmt.xmlError": "XML 格式错误：标签未闭合或嵌套不正确",
+  "fmt.already": "内容已是格式化状态",
+  "fmt.done": "已格式化 {type}",
 };
 
 const zhTW: Dict = {
@@ -482,7 +484,7 @@ const zhTW: Dict = {
   "titlebar.save": "儲存 (⌘S)",
   "titlebar.saveAs": "另存新檔 (⇧⌘S)",
   "titlebar.saveAll": "全部儲存 (⌥⌘S)",
-  "titlebar.format": "格式化 JSON (⇧⌥F)",
+  "titlebar.format": "格式化 JSON / XML (⇧⌥F)",
   "titlebar.preview": "Markdown 預覽",
   "titlebar.more": "更多",
   "titlebar.updateDownloaded": "v{v} 已安裝，點擊重啟更新",
@@ -608,7 +610,7 @@ const zhTW: Dict = {
   "palette.cmd.saveAs": "另存新檔…",
   "palette.cmd.saveAll": "全部儲存",
   "palette.cmd.find": "尋找與取代",
-  "palette.cmd.formatJson": "格式化 JSON",
+  "palette.cmd.formatJson": "格式化 JSON / XML",
   "palette.cmd.settings": "開啟設定",
   "palette.cmd.mdPreview": "切換 Markdown 預覽",
   // ===== Markdown 工具面板 =====
@@ -847,9 +849,11 @@ const zhTW: Dict = {
   "dialog.openFile": "開啟檔案",
   "dialog.openFolder": "開啟資料夾",
   "fmt.empty": "目前文件為空",
-  "fmt.error": "JSON 格式錯誤：{msg}",
-  "fmt.already": "JSON 已是格式化狀態",
-  "fmt.done": "已格式化 JSON",
+  "fmt.unsupported": "目前檔案類型不支援格式化（僅支援 JSON / XML）",
+  "fmt.jsonError": "JSON 格式錯誤：{msg}",
+  "fmt.xmlError": "XML 格式錯誤：標籤未閉合或巢狀不正確",
+  "fmt.already": "內容已是格式化狀態",
+  "fmt.done": "已格式化 {type}",
 };
 
 const enUS: Dict = {
@@ -895,7 +899,7 @@ const enUS: Dict = {
   "titlebar.save": "Save (⌘S)",
   "titlebar.saveAs": "Save As (⇧⌘S)",
   "titlebar.saveAll": "Save All (⌥⌘S)",
-  "titlebar.format": "Format JSON (⇧⌥F)",
+  "titlebar.format": "Format JSON / XML (⇧⌥F)",
   "titlebar.preview": "Markdown Preview",
   "titlebar.more": "More",
   "titlebar.updateDownloaded": "v{v} installed — click to restart",
@@ -1021,7 +1025,7 @@ const enUS: Dict = {
   "palette.cmd.saveAs": "Save As…",
   "palette.cmd.saveAll": "Save All",
   "palette.cmd.find": "Find & Replace",
-  "palette.cmd.formatJson": "Format JSON",
+  "palette.cmd.formatJson": "Format JSON / XML",
   "palette.cmd.settings": "Open Settings",
   "palette.cmd.mdPreview": "Toggle Markdown Preview",
   // ===== Markdown toolbar =====
@@ -1260,9 +1264,11 @@ const enUS: Dict = {
   "dialog.openFile": "Open File",
   "dialog.openFolder": "Open Folder",
   "fmt.empty": "The document is empty",
-  "fmt.error": "Invalid JSON: {msg}",
-  "fmt.already": "JSON is already formatted",
-  "fmt.done": "JSON formatted",
+  "fmt.unsupported": "Formatting is not supported for this file type (JSON / XML only)",
+  "fmt.jsonError": "Invalid JSON: {msg}",
+  "fmt.xmlError": "Invalid XML: unclosed or mismatched tags",
+  "fmt.already": "Already formatted",
+  "fmt.done": "{type} formatted",
 };
 
 const DICTS: Record<Locale, Dict> = {
