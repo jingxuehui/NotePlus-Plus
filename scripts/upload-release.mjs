@@ -251,8 +251,8 @@ async function pushGitee(version, artifacts, token) {
     );
   }
   if (!release?.id) throw new Error(`Gitee 创建发行版失败: ${JSON.stringify(release).slice(0, 300)}`);
-  // 上传 dmg 与 Windows 安装器（.sig 与 latest.json 仅 GitHub 需要）
-  const giteeRe = /\.(dmg|exe|msi)$/;
+  // 上传 dmg、应用内更新包与 Windows 安装器（.sig 与 latest.json 仅 GitHub 需要）
+  const giteeRe = /\.(dmg|exe|msi|app\.tar\.gz)$/;
   for (const file of artifacts.filter((f) => giteeRe.test(f.split("/").pop()))) {
     const name = file.split("/").pop();
     const norm = (s) => s.replace(/\+/g, " ").replace(/\s+/g, " ").trim();
