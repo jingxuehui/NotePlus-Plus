@@ -34,7 +34,9 @@ if (key) {
 }
 
 console.log("==> tauri build（生成应用与更新产物）");
-const res = spawnSync("pnpm", ["tauri", "build"], {
+// 额外参数透传给 tauri build，例如 --bundles nsis（预览版跳过 MSI：WiX 不接受含字母的 pre-release）
+const extraArgs = process.argv.slice(2);
+const res = spawnSync("pnpm", ["tauri", "build", ...extraArgs], {
   stdio: "inherit",
   env,
   shell: process.platform === "win32",
