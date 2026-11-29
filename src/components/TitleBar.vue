@@ -106,6 +106,7 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onMenuDocClick))
         </svg>
       </span>
       <span
+        v-if="settings.toolbar.fileMenu"
         class="menu-trigger menu-text"
         :class="{ active: openMenu === 'file' }"
         :title="t('palette.groupFile')"
@@ -118,6 +119,7 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onMenuDocClick))
         <span>{{ t("palette.groupFile") }}</span>
       </span>
       <span
+        v-if="settings.toolbar.editMenu"
         class="menu-trigger menu-text"
         :class="{ active: openMenu === 'edit' }"
         :title="t('palette.groupEdit')"

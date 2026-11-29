@@ -34,6 +34,10 @@ export interface ContextMenuVisibility {
 
 export interface ToolbarVisibility {
   sidebar: boolean;
+  /** 标题栏「文件」菜单入口 */
+  fileMenu: boolean;
+  /** 标题栏「编辑」菜单入口 */
+  editMenu: boolean;
   newFile: boolean;
   openFile: boolean;
   openFolder: boolean;
@@ -79,7 +83,7 @@ export interface Settings {
   toolbar: ToolbarVisibility;
   /** 标签页右键菜单显示项 */
   tabMenu: ContextMenuVisibility;
-  /** 标题栏各入口的显示顺序（key 列表，拖拽排序后持久化） */
+  /** 标题栏 / 菜单栏各入口的显示顺序（key 列表，拖拽排序后持久化） */
   toolbarOrder: string[];
   /** 标签页右键菜单项的显示顺序 */
   tabMenuOrder: string[];
@@ -115,6 +119,8 @@ export const DEFAULT_SETTINGS: Settings = {
   iconStyle: "default",
   toolbar: {
     sidebar: true,
+    fileMenu: true,
+    editMenu: true,
     newFile: true,
     openFile: true,
     openFolder: true,
@@ -141,7 +147,7 @@ export const DEFAULT_SETTINGS: Settings = {
     closeAll: true,
   },
   toolbarOrder: [
-    "sidebar", "newFile", "openFile", "openFolder",
+    "sidebar", "fileMenu", "editMenu", "newFile", "openFile", "openFolder",
     "save", "saveAs", "saveAll",
     "format", "moreMenu",
     "updateButton", "github", "gitee", "themeToggle", "shortcutHint", "systemSettings",
@@ -197,7 +203,7 @@ function load(): Settings {
         // 查找替换按钮已整体移除
         delete legacy.find;
       }
-      // 更多入口统一迁移到左侧主操作栏末尾（从旧顺序中移除，让 mergeOrder 按新默认位置插入）
+      // 更多入口统一迁移到标题栏（从旧顺序中移除，让 mergeOrder 按新默认位置插入）
       if (Array.isArray(saved.toolbarOrder)) {
         saved.toolbarOrder = saved.toolbarOrder.filter((k) => k !== "moreMenu");
       }

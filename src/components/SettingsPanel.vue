@@ -117,7 +117,7 @@ const copyrightYear = new Date().getFullYear();
 const draft = reactive<Settings>(structuredClone(toRaw(settings)));
 const dirty = computed(() => JSON.stringify(draft) !== JSON.stringify(settings));
 
-// ---------- 工具栏显示项（拖拽排序写入 toolbarOrder，应用后标题栏按此顺序渲染） ----------
+// ---------- 工具栏显示项（拖拽排序写入 toolbarOrder，应用后标题栏/菜单栏按此顺序渲染） ----------
 type ToolbarKey = keyof ToolbarVisibility;
 interface ToolbarItem {
   key: ToolbarKey;
@@ -138,6 +138,13 @@ const toolbarGroupDefs: { title: string; items: ToolbarItem[] }[] = [
     title: "tb.groupMain",
     items: [
       { key: "sidebar", label: "tb.sidebar" },
+      { key: "fileMenu", label: "tb.fileMenu" },
+      { key: "editMenu", label: "tb.editMenu" },
+    ],
+  },
+  {
+    title: "tb.groupMenuBar",
+    items: [
       { key: "newFile", label: "tb.newFile" },
       { key: "openFile", label: "tb.openFile" },
       { key: "openFolder", label: "tb.openFolder" },
@@ -158,13 +165,16 @@ const toolbarGroupDefs: { title: string; items: ToolbarItem[] }[] = [
       { key: "github", label: "tb.github" },
       { key: "gitee", label: "tb.gitee" },
       { key: "shortcutHint", label: "tb.shortcutHint" },
-      { key: "statusBar", label: "tb.statusBar" },
       { key: "themeToggle", label: "tb.themeToggle" },
     ],
   },
   {
     title: "tb.groupSystem",
     items: [{ key: "systemSettings", label: "tb.settings" }],
+  },
+  {
+    title: "tb.groupStatusBar",
+    items: [{ key: "statusBar", label: "tb.statusBar" }],
   },
 ];
 const toolbarGroups = reactive(
@@ -264,11 +274,6 @@ const tabMenuGroupDefs: { title: string; items: TabMenuItem[] }[] = [
       { key: "rename", label: "tab.rename" },
       { key: "pin", label: "tm.pinToggle" },
       { key: "reveal", label: "tab.reveal" },
-    ],
-  },
-  {
-    title: "tm.groupClose",
-    items: [
       { key: "close", label: "tab.close" },
       { key: "closeOthers", label: "tab.closeOthers" },
       { key: "closeAll", label: "tab.closeAll" },
@@ -630,8 +635,8 @@ onBeforeUnmount(() => {
               </div>
 
               <!-- 工具栏显示项 -->
-              <div class="section-divider" v-show="matches('工具栏', '主操作栏', '更多菜单', '右侧工具栏', '系统入口')"></div>
-              <div class="toolbar-settings" v-show="matches('工具栏', '主操作栏', '更多菜单', '右侧工具栏', '系统入口')">
+              <div class="section-divider" v-show="matches('工具栏', '标题栏', '菜单栏', '文件', '编辑', '更多菜单', '右侧工具栏', '状态栏', '系统入口')"></div>
+              <div class="toolbar-settings" v-show="matches('工具栏', '标题栏', '菜单栏', '文件', '编辑', '更多菜单', '右侧工具栏', '状态栏', '系统入口')">
                 <div class="toolbar-desc">{{ t("set.toolbarDesc") }}</div>
                 <div class="toolbar-grid">
                   <div class="toolbar-group" v-for="(group, gi) in toolbarGroups" :key="group.title">
