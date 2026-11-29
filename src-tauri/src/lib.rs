@@ -4,8 +4,11 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_updater::Update;
+use url::Url;
 
 /// 真实系统外观缓存（由 Rust 侧维护，前端不依赖 WKWebView 媒体查询）
 static SYSTEM_DARK: AtomicBool = AtomicBool::new(true);
@@ -742,6 +745,83 @@ fn restart_and_update(app: AppHandle, path: String) -> Result<(), String> {
     Ok(())
 }
 
+/// 更新渠道端点：稳定版跟随 latest release，预览版跟随固定 preview prerelease。
+/// 端点写在 Rust 侧，前端切换渠道时无需重新编译或修改 tauri.conf.json。
+const STABLE_UPDATE_ENDPOINT: &str =
+    "https://github.com/jingxuehui/NotePlus-Plus/releases/latest/download/latest.json";
+const PREVIEW_UPDATE_ENDPOINT: &str =
+    "https://github.com/jingxuehui/NotePlus-Plus/releases/download/preview/latest-preview.json";
+
+/// 更新摘要（不直接暴露插件的 Update 资源类型到前端）
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelUpdate {
+    pub version: String,
+    pub current_version: String,
+    pub body: Option<String>,
+    pub date: Option<String>,
+}
+
+static PENDING_CHANNEL_UPDATE: Mutex<Option<Update>> = Mutex::new(None);
+
+fn update_endpoint(channel: &str) -> &'static str {
+    if channel == "preview" {
+        PREVIEW_UPDATE_ENDPOINT
+    } else {
+        STABLE_UPDATE_ENDPOINT
+    }
+}
+
+/// 按指定渠道检查更新，并缓存命中的 Update 供后续安装
+#[tauri::command]
+async fn check_channel_update(
+    app: AppHandle,
+    channel: String,
+) -> Result<Option<ChannelUpdate>, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let endpoint = Url::parse(update_endpoint(&channel)).map_err(|e| e.to_string())?;
+    let updater = app
+        .updater_builder()
+        .endpoints(vec![endpoint])
+        .map_err(|e| e.to_string())?
+        .build()
+        .map_err(|e| e.to_string())?;
+    let update = updater.check().await.map_err(|e| e.to_string())?;
+    let info = update.as_ref().map(|u| ChannelUpdate {
+        version: u.version.clone(),
+        current_version: u.current_version.clone(),
+        body: u.body.clone(),
+        date: u.date.as_ref().map(|d| d.to_string()),
+    });
+    *PENDING_CHANNEL_UPDATE
+        .lock()
+        .map_err(|e| e.to_string())? = update;
+    Ok(info)
+}
+
+/// 下载并安装已检查到的更新（签名校验沿用 tauri-plugin-updater）
+#[tauri::command]
+async fn install_channel_update(app: AppHandle) -> Result<(), String> {
+    let update = PENDING_CHANNEL_UPDATE
+        .lock()
+        .map_err(|e| e.to_string())?
+        .clone()
+        .ok_or_else(|| "没有待安装的更新，请先检查更新".to_string())?;
+    update
+        .download_and_install(
+            |chunk, total| {
+                let _ = app.emit(
+                    "updater-progress",
+                    serde_json::json!({ "chunk": chunk, "total": total }),
+                );
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// 用系统默认浏览器打开外部链接（仓库主页）
 #[tauri::command]
 fn open_external(url: String) -> Result<(), String> {
@@ -971,6 +1051,8 @@ pub fn run() {
             fetch_releases,
             download_asset,
             restart_and_update,
+            check_channel_update,
+            install_channel_update,
             open_external,
             get_system_dark,
             set_exit_on_close,

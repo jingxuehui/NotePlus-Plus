@@ -1,6 +1,7 @@
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { getVersion } from "@tauri-apps/api/app";
-import { check, type Update } from "@tauri-apps/plugin-updater";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { settings } from "./settings";
 import { notify } from "./toast";
@@ -8,8 +9,8 @@ import { t } from "@/i18n";
 import { fetchReleases, type ReleaseInfo } from "@/commands";
 
 /**
- * 应用内自动更新（tauri-plugin-updater）：
- * 启动后按设置检查新版本 → 下载并校验签名 → 原地替换应用 → 重启生效。
+ * 应用内自动更新（tauri-plugin-updater，按设置选择稳定/预览渠道）：
+ * 启动后按设置检查对应渠道 → 下载并校验签名 → 原地替换应用 → 重启生效。
  * macOS 直接替换 .app bundle；Windows 运行 NSIS 静默安装后重启。
  * Release 列表（更新日志页）仍走 fetch_releases 拉取 GitHub / Gitee。
  */
@@ -21,12 +22,31 @@ const checking = ref(false);
 const loading = ref(false);
 const loadError = ref("");
 
-const pendingUpdate = ref<Update | null>(null);
+/** Rust 侧按渠道检查得到的更新摘要（缓存的 Update 资源由原生命令持有） */
+interface ChannelUpdate {
+  version: string;
+  currentVersion: string;
+  body: string | null;
+  date: string | null;
+}
+
+const pendingUpdate = ref<ChannelUpdate | null>(null);
 const downloading = ref(false);
 const installed = ref(false);
 const installError = ref("");
 const progressPercent = ref<number | null>(null);
 let initialized = false;
+
+// 切换渠道后旧的待更新结果失效，需重新检查
+watch(
+  () => settings.updateChannel,
+  () => {
+    pendingUpdate.value = null;
+    installed.value = false;
+    installError.value = "";
+    progressPercent.value = null;
+  }
+);
 
 function compareVersions(a: string, b: string): number {
   const parse = (v: string) =>
@@ -70,15 +90,19 @@ async function refreshReleases() {
   try {
     const data = await fetchReleases(source.value);
     if (!Array.isArray(data)) throw new Error(t("uc.badData"));
-    releases.value = data.map((r) => ({
-      tag: r.tag ?? "",
-      name: r.name ?? "",
-      body: typeof r.body === "string" ? r.body : "",
-      publishedAt: r.publishedAt ?? "",
-      htmlUrl: r.htmlUrl ?? "",
-      prerelease: !!r.prerelease,
-      assets: Array.isArray(r.assets) ? r.assets : [],
-    }));
+    // preview 是滚动更新通道的虚拟 release，不作为版本记录展示；
+    // 稳定渠道隐藏 prerelease，预览渠道展示全部记录
+    releases.value = data
+      .filter((r) => r.tag !== "preview" && (settings.updateChannel === "preview" || !r.prerelease))
+      .map((r) => ({
+        tag: r.tag ?? "",
+        name: r.name ?? "",
+        body: typeof r.body === "string" ? r.body : "",
+        publishedAt: r.publishedAt ?? "",
+        htmlUrl: r.htmlUrl ?? "",
+        prerelease: !!r.prerelease,
+        assets: Array.isArray(r.assets) ? r.assets : [],
+      }));
   } catch (e) {
     releases.value = [];
     loadError.value = e instanceof Error ? e.message : String(e);
@@ -92,8 +116,10 @@ async function checkForUpdates() {
   try {
     await refreshReleases();
     if (!pendingUpdate.value && !installed.value) {
-      const update = await check();
-      pendingUpdate.value = update ?? null;
+      const update = await invoke<ChannelUpdate | null>("check_channel_update", {
+        channel: settings.updateChannel,
+      });
+      pendingUpdate.value = update;
     }
   } catch (e) {
     loadError.value = e instanceof Error ? e.message : String(e);
@@ -120,19 +146,15 @@ async function downloadAndInstall() {
   installError.value = "";
   progressPercent.value = 0;
   let downloaded = 0;
-  let total = 0;
+  let unlisten: (() => void) | null = null;
   try {
-    await update.downloadAndInstall((event) => {
-      if (event.event === "Started") {
-        total = event.data.contentLength ?? 0;
-        downloaded = 0;
-      } else if (event.event === "Progress") {
-        downloaded += event.data.chunkLength ?? 0;
-        if (total > 0) progressPercent.value = Math.min(100, Math.round((downloaded / total) * 100));
-      } else if (event.event === "Finished") {
-        progressPercent.value = 100;
-      }
+    unlisten = await listen<{ chunk: number; total: number | null }>("updater-progress", (event) => {
+      downloaded += event.payload.chunk;
+      const total = event.payload.total ?? 0;
+      if (total > 0) progressPercent.value = Math.min(100, Math.round((downloaded / total) * 100));
     });
+    await invoke("install_channel_update");
+    progressPercent.value = 100;
     // 保留 pendingUpdate：「重启应用」按钮与徽标依赖 hasUpdate
     installed.value = true;
     // 安装完成后提示并自动重启（与 dbx 行为一致），toast 留出展示时间
@@ -142,6 +164,7 @@ async function downloadAndInstall() {
     installError.value = e instanceof Error ? e.message : String(e);
     progressPercent.value = null;
   } finally {
+    unlisten?.();
     downloading.value = false;
   }
 }

@@ -33,7 +33,7 @@ function currentVersion() {
 }
 
 function versionMark(subject) {
-  const m = subject.match(/(?:版本迭代至\s*|发布\s*v)(\d+\.\d+\.\d+)/);
+  const m = subject.match(/(?:版本迭代至\s*|发布\s*v)(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/);
   return m ? m[1] : null;
 }
 
@@ -90,10 +90,35 @@ function collectReleases() {
 }
 
 function compareVersion(a, b) {
-  const pa = a.split(".").map(Number);
-  const pb = b.split(".").map(Number);
+  const split = (v) => {
+    const [core, pre] = v.split("-");
+    return { core: core.split(".").map(Number), pre };
+  };
+  const pa = split(a);
+  const pb = split(b);
   for (let i = 0; i < 3; i++) {
-    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+    if ((pa.core[i] ?? 0) !== (pb.core[i] ?? 0)) {
+      return (pa.core[i] ?? 0) - (pb.core[i] ?? 0);
+    }
+  }
+  // 正式版高于同一核心版本的预览版
+  if (!pa.pre && pb.pre) return 1;
+  if (pa.pre && !pb.pre) return -1;
+  if (!pa.pre && !pb.pre) return 0;
+  const idsA = pa.pre.split(".");
+  const idsB = pb.pre.split(".");
+  for (let i = 0; i < Math.max(idsA.length, idsB.length); i++) {
+    const x = idsA[i];
+    const y = idsB[i];
+    if (x === undefined) return -1;
+    if (y === undefined) return 1;
+    if (x === y) continue;
+    const nx = /^\d+$/.test(x);
+    const ny = /^\d+$/.test(y);
+    if (nx && ny) return Number(x) - Number(y);
+    if (nx) return -1; // 数字标识符低于字母标识符
+    if (ny) return 1;
+    return x < y ? -1 : 1;
   }
   return 0;
 }
@@ -103,6 +128,24 @@ function classify(subject) {
   const type = m ? m[1].toLowerCase() : "other";
   const known = TYPE_GROUPS.find((g) => g.key === type);
   return { title: known ? known.title : "其他", text: m && m[2] ? m[2] : subject };
+}
+
+function renderEntries(release) {
+  const lines = [];
+  const groups = new Map();
+  for (const entry of release.entries) {
+    const { title: group, text } = classify(entry.subject);
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(text);
+  }
+  for (const { title: group } of TYPE_GROUPS) {
+    const items = groups.get(group);
+    if (!items?.length) continue;
+    lines.push(`### ${group}`, "");
+    for (const item of items) lines.push(`- ${item}`);
+    lines.push("");
+  }
+  return lines.join("\n").trim();
 }
 
 function render(releases) {
@@ -117,22 +160,19 @@ function render(releases) {
     const title = release.version
       ? `[${release.version}] - ${release.date}`
       : `[未发布] - ${release.date}`;
+    const body = renderEntries(release);
     lines.push(`## ${title}`, "");
-    const groups = new Map();
-    for (const entry of release.entries) {
-      const { title: group, text } = classify(entry.subject);
-      if (!groups.has(group)) groups.set(group, []);
-      groups.get(group).push(text);
-    }
-    for (const { title: group } of TYPE_GROUPS) {
-      const items = groups.get(group);
-      if (!items?.length) continue;
-      lines.push(`### ${group}`, "");
-      for (const item of items) lines.push(`- ${item}`);
-      lines.push("");
-    }
+    if (body) lines.push(body, "");
   }
   return lines.join("\n").replace(/\n+$/, "\n");
+}
+
+/** 供预览版发版使用：取最新稳定版之后尚未归类的提交正文 */
+export function unreleasedNotes() {
+  const releases = collectReleases();
+  const first = releases[0];
+  if (!first || first.version) return null;
+  return renderEntries(first) || null;
 }
 
 /** 供 upload-release.mjs 使用：取指定版本的变更正文（不含二级标题） */

@@ -142,7 +142,15 @@ pnpm release
 1. `scripts/release.mjs` — 以 `src-tauri/tauri.conf.json` 为权威版本号，patch 位 +1 并同步写入 `package.json` 与 `src-tauri/Cargo.toml`
 2. `tauri build` — 自动执行 `vue-tsc` 类型检查；macOS 上由 `scripts/post-build.sh` 完成本地化声明、ad-hoc 签名与 dmg 重打包
 3. `scripts/upload-release.mjs` — 将 macOS 产物推送到 GitHub Release 与 Gitee Release（tag 为 `v<版本号>`）
-4. `.github/workflows/build-windows.yml` — 由 tag 触发，在 `windows-latest` 上构建并补传 `.exe` / `.msi` 到两个 Release
+4. `.github/workflows/build-windows.yml` — 由 tag 触发，按 tag 同步版本号，在 `windows-latest` 上构建并补传 `.exe` / `.msi` 到两个 Release
+
+发布预览版：
+
+```bash
+pnpm release:preview
+```
+
+它在当前稳定版本基础上生成 `X.Y.(Z+1)-beta.N`（`N` 记录在 `~/.noteplus-preview-state.json`），构建期间临时改写版本文件并在结束后恢复，不会占用稳定版本号。预览产物以 prerelease 形式推送到 GitHub / Gitee 的 `v<预览版本>`，更新清单写入固定 `preview` release 的 `latest-preview.json`，不会覆盖稳定版的 `latest.json`。应用内切换「更新渠道」后，下一次检查会读取对应渠道的更新清单。
 
 不发版、仅重新上传现有产物：
 

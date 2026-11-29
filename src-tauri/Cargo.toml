@@ -18,6 +18,7 @@ tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+url = "2"
 # Windows 保存/打开对话框直接走 rfd 同步 API，绕开插件的多层线程链
 # 特性与 tauri-plugin-dialog 内部依赖保持一致
 rfd = { version = "0.17", default-features = false, features = ["common-controls-v6"] }

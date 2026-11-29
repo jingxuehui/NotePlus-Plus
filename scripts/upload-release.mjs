@@ -9,12 +9,18 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { releaseNotesFor } from "./changelog.mjs";
+import { releaseNotesFor, unreleasedNotes } from "./changelog.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const previewRelease = process.argv.includes("--preview");
 
-// Release 正文取自 CHANGELOG.md 对应版本段落；缺失时回退到简单文案
+// Release 正文取自 CHANGELOG.md 对应版本段落；预览版优先取尚未归类的提交
 function releaseBody(version) {
+  if (previewRelease) {
+    const base = version.replace(/-beta\.\d+$/, "");
+    const notes = unreleasedNotes() ?? releaseNotesFor(base) ?? "";
+    return `预览版 ${version}（基于 v${base}）${notes ? `\n\n${notes}` : ""}`;
+  }
   return releaseNotesFor(version) ?? `NotePlus+ 正式版 ${version}`;
 }
 
@@ -62,8 +68,9 @@ function findArtifacts() {
   return out;
 }
 
-// ---------- 生成应用内更新清单 latest.json ----------
-// updater 端点固定为 GitHub latest release：releases/latest/download/latest.json
+// ---------- 生成应用内更新清单 ----------
+// 稳定版写入 latest.json（跟随 latest release），预览版写入 latest-preview.json
+// （跟随固定的 preview prerelease，避免覆盖稳定版更新通道）。
 // 平台 URL 指向对应 release 资产（macOS .app.tar.gz / Windows NSIS 安装器），
 // signature 取对应 .sig 文件的完整内容。
 function makeLatestJson(version, artifacts) {
@@ -88,15 +95,16 @@ function makeLatestJson(version, artifacts) {
     console.warn("警告：缺少带签名的更新产物（*.app.tar.gz / *.exe + *.sig），跳过生成 latest.json");
     return null;
   }
+  const manifestName = previewRelease ? "latest-preview.json" : "latest.json";
   const latest = {
     version,
     notes: releaseBody(version),
     pub_date: new Date().toISOString(),
     platforms,
   };
-  const outPath = join(root, "src-tauri", "target", "release", "bundle", "latest.json");
+  const outPath = join(root, "src-tauri", "target", "release", "bundle", manifestName);
   writeFileSync(outPath, `${JSON.stringify(latest, null, 2)}\n`);
-  console.log(`已生成 latest.json（${Object.keys(platforms).join(", ")}）`);
+  console.log(`已生成 ${manifestName}（${Object.keys(platforms).join(", ")}）`);
   return outPath;
 }
 
@@ -128,15 +136,19 @@ async function pushGitHub(version, artifacts, token) {
       headers,
       body: JSON.stringify({
         tag_name: tag,
-        name: `NotePlus+ ${version}`,
+        name: previewRelease ? `NotePlus+ ${version}（预览版）` : `NotePlus+ ${version}`,
         body: releaseBody(version),
         draft: false,
-        prerelease: false,
+        prerelease: previewRelease,
       }),
     });
   }
+  // 更新清单只放在对应的通道 release 中：稳定版放版本 release，预览版放固定 preview release
+  const versionedArtifacts = previewRelease
+    ? artifacts.filter((f) => !f.split("/").pop().endsWith("latest-preview.json"))
+    : artifacts;
   const uploadUrl = release.upload_url.split("{")[0];
-  for (const file of artifacts) {
+  for (const file of versionedArtifacts) {
     const name = file.split("/").pop();
     const existing = (release.assets ?? []).find((a) => a.name === name);
     if (existing) {
@@ -160,6 +172,52 @@ async function pushGitHub(version, artifacts, token) {
     console.log(`GitHub: 已上传 ${name}`);
   }
   console.log(`GitHub Release: https://github.com/${repo}/releases/tag/${tag}`);
+  if (previewRelease) await pushPreviewChannel(version, artifacts, token);
+}
+
+// 预览版更新通道：固定 tag=preview 的 prerelease，始终提供最新的 latest-preview.json。
+// 使用 prerelease=true 可避免它成为 latest release，从而不覆盖稳定版更新端点。
+async function pushPreviewChannel(version, artifacts, token) {
+  const repo = "jingxuehui/NotePlus-Plus";
+  const tag = "preview";
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/vnd.github+json",
+    "Content-Type": "application/json",
+  };
+  let release;
+  try {
+    release = await request(`https://api.github.com/repos/${repo}/releases/tags/${tag}`, { headers });
+  } catch {
+    release = await request(`https://api.github.com/repos/${repo}/releases`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        tag_name: tag,
+        name: "NotePlus+ 预览版通道",
+        body: `当前预览版：v${version}\n\n更新清单 latest-preview.json 始终指向最新预览构建。`,
+        draft: false,
+        prerelease: true,
+      }),
+    });
+  }
+  const manifest = artifacts.find((f) => f.split("/").pop() === "latest-preview.json");
+  if (!manifest) throw new Error("未找到 latest-preview.json，无法更新预览通道");
+  const uploadUrl = release.upload_url.split("{")[0];
+  const existing = (release.assets ?? []).find((a) => a.name === "latest-preview.json");
+  if (existing) {
+    await request(
+      `https://api.github.com/repos/${repo}/releases/assets/${existing.id}`,
+      { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }
+    );
+    console.log("GitHub: 已删除旧 latest-preview.json，准备覆盖");
+  }
+  await request(`${uploadUrl}?name=latest-preview.json`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/octet-stream" },
+    body: readFileSync(manifest),
+  });
+  console.log(`GitHub 预览通道: https://github.com/${repo}/releases/tag/${tag}`);
 }
 
 // ---------- Gitee Release ----------
@@ -184,10 +242,10 @@ async function pushGitee(version, artifacts, token) {
         body: JSON.stringify({
           access_token: token,
           tag_name: tag,
-          name: `NotePlus+ ${version}`,
+          name: previewRelease ? `NotePlus+ ${version}（预览版）` : `NotePlus+ ${version}`,
           body: releaseBody(version),
           target_commitish: "main",
-          prerelease: false,
+          prerelease: previewRelease,
         }),
       }
     );
@@ -224,7 +282,7 @@ const version = getVersion();
 const artifacts = findArtifacts();
 const latestJson = makeLatestJson(version, artifacts);
 if (latestJson) artifacts.push(latestJson);
-console.log(`版本 ${version}，产物: ${artifacts.map((f) => f.split("/").pop()).join(", ")}`);
+console.log(`${previewRelease ? "预览版" : "正式版"} ${version}，产物: ${artifacts.map((f) => f.split("/").pop()).join(", ")}`);
 
 const failed = [];
 if (tokens.GH_TOKEN) {

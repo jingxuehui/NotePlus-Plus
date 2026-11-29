@@ -34,6 +34,10 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
+      - name: 按 tag 同步版本号
+        shell: bash
+        run: node scripts/use-tag-version.mjs "$GITHUB_REF_NAME"
+
       # Windows 平台会自动合并 tauri.windows.conf.json（NSIS/MSI 目标）
       - name: 打包 Windows 安装包
         run: pnpm tauri build

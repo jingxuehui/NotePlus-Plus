@@ -140,7 +140,15 @@ What happens:
 1. `scripts/release.mjs` — takes `src-tauri/tauri.conf.json` as the source of truth, bumps the patch version and syncs it into `package.json` and `src-tauri/Cargo.toml`
 2. `tauri build` — type-checks (`vue-tsc`), applies `scripts/post-build.sh` on macOS (localization declaration, ad-hoc signing, dmg rebuild)
 3. `scripts/upload-release.mjs` — uploads the macOS artifacts to GitHub Release and Gitee Release under tag `v<version>`
-4. `.github/workflows/build-windows.yml` — triggered by the tag, builds on `windows-latest` and uploads `.exe` / `.msi` to both releases
+4. `.github/workflows/build-windows.yml` — triggered by the tag, syncs the version from the tag, builds on `windows-latest` and uploads `.exe` / `.msi` to both releases
+
+To publish a preview (prerelease) build:
+
+```bash
+pnpm release:preview
+```
+
+It derives `X.Y.(Z+1)-beta.N` from the current stable version (`N` is tracked in `~/.noteplus-preview-state.json`), temporarily patches the version files during the build and restores them afterwards, so the stable version number is never consumed. Preview builds are pushed as GitHub/Gitee prereleases under `v<preview-version>`, and their update manifest is written to `latest-preview.json` on the fixed `preview` release — the stable `latest.json` channel is untouched. In the app, switching **Update Channel** between Stable and Preview makes the next update check read the corresponding manifest.
 
 To re-upload existing artifacts without rebuilding:
 
