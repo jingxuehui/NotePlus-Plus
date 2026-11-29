@@ -17,8 +17,22 @@ const owner = "jingxuehui";
 const repo = "NotePlus-Plus";
 const norm = (s) => s.replace(/\+/g, " ").replace(/\s+/g, " ").trim();
 
+// CI 偶发 DNS 失败（ENOTFOUND gitee.com），统一带重试的 fetch
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function fetchRetry(url, init, tries = 4) {
+  for (let i = 1; i <= tries; i++) {
+    try {
+      return await fetch(url, init);
+    } catch (e) {
+      if (i === tries) throw e;
+      console.warn(`请求失败（第 ${i} 次），3 秒后重试: ${e.cause?.code ?? e.message ?? e}`);
+      await sleep(3000);
+    }
+  }
+}
+
 // 注意：Gitee 对不存在的 tag 返回 200 + "null"；token 放 body/query 均可读取公开仓库
-const res = await fetch(`https://gitee.com/api/v5/repos/${owner}/${repo}/releases/tags/${tag}`);
+const res = await fetchRetry(`https://gitee.com/api/v5/repos/${owner}/${repo}/releases/tags/${tag}`);
 const text = await res.text();
 let release;
 try {
@@ -46,7 +60,7 @@ for (const file of files) {
   const form = new FormData();
   form.append("access_token", token);
   form.append("file", new Blob([readFileSync(file)]), name);
-  const up = await fetch(
+  const up = await fetchRetry(
     `https://gitee.com/api/v5/repos/${owner}/${repo}/releases/${release.id}/attach_files`,
     { method: "POST", body: form }
   );
