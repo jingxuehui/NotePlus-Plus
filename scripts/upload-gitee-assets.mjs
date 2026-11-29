@@ -1,7 +1,7 @@
 // 把本地构建的 Windows 安装包补传到 Gitee 上对应 tag 的发行版
 // 用法：node scripts/upload-gitee-assets.mjs <tag> <文件...>
 // 依赖环境变量 GITEE_TOKEN；发行版需已存在（由本机 pnpm release 创建），不存在则报错退出
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const [tag, ...files] = process.argv.slice(2);
 if (!tag || !files.length) {
@@ -32,6 +32,11 @@ if (!release || !release.id) {
 }
 
 for (const file of files) {
+  // 预览版只打 NSIS 时，msi 通配符可能未匹配到文件（bash 会原样传入），跳过即可
+  if (!existsSync(file)) {
+    console.warn(`Gitee: 跳过不存在的文件 ${file}`);
+    continue;
+  }
   const name = file.split(/[/\\]/).pop();
   const exists = (release.assets ?? []).some((a) => norm(a.name) === norm(name));
   if (exists) {
