@@ -3,12 +3,11 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { settings, cycleTheme } from "@/stores/settings";
 import { ui, toggleSettings, toggleUpdateCenter, toggleTools } from "@/stores/ui";
 import { updater } from "@/stores/updater";
-import { activeTab } from "@/stores/tabs";
+import { paletteCommands, type PaletteCommand } from "@/stores/commands";
 import { openExternal } from "@/commands";
 import { t } from "@/i18n";
 import { isMac } from "@/utils/platform";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { formatJsonDocument } from "@/editor/format";
 import ShortcutHint from "./ShortcutHint.vue";
 import ThemeIcon from "./ThemeIcon.vue";
 
@@ -27,7 +26,7 @@ function winMinimize() { void getCurrentWindow().minimize(); }
 function winMaxToggle() { void getCurrentWindow().toggleMaximize(); }
 function winClose() { void getCurrentWindow().close(); }
 
-/** 按设置中的拖拽顺序排列标题栏按钮 */
+/** 按设置中的拖拽顺序排列右侧入口 */
 function orderOf(key: string): number {
   const i = settings.toolbarOrder.indexOf(key);
   return i < 0 ? 90 : i;
@@ -51,54 +50,53 @@ async function onUpdateClick() {
   toggleUpdateCenter(true);
 }
 
-// ---------- 更多菜单 ----------
-const moreOpen = ref(false);
-const moreTrigger = ref<HTMLElement | null>(null);
-const morePos = ref({ x: 0, y: 0 });
+// ---------- 标题栏菜单：文件 / 编辑 / 更多 ----------
+type HeaderMenu = "file" | "edit" | "more";
+const openMenu = ref<HeaderMenu | null>(null);
+const menuPos = ref({ x: 0, y: 0 });
 
-function toggleMore(e: MouseEvent) {
-  if (moreOpen.value) { moreOpen.value = false; return; }
+function menuCommands(prefix: string): PaletteCommand[] {
+  return paletteCommands.filter((c) => c.id.startsWith(prefix));
+}
+const fileCommands = menuCommands("file.");
+const editCommands = menuCommands("edit.");
+
+function toggleMenu(kind: HeaderMenu, e: MouseEvent) {
+  if (openMenu.value === kind) { openMenu.value = null; return; }
   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-  morePos.value = { x: Math.min(rect.left, window.innerWidth - 180), y: rect.bottom + 4 };
-  moreOpen.value = true;
+  menuPos.value = { x: Math.min(rect.left, window.innerWidth - 200), y: rect.bottom + 4 };
+  openMenu.value = kind;
+}
+function runMenuCommand(cmd: PaletteCommand) {
+  openMenu.value = null;
+  void cmd.run();
 }
 function openTools() {
-  moreOpen.value = false;
+  openMenu.value = null;
   toggleTools(true);
 }
-function onMoreDocClick(e: MouseEvent) {
+function onMenuDocClick(e: MouseEvent) {
   const target = e.target as HTMLElement;
-  if (moreOpen.value && !target.closest(".more-trigger") && !target.closest(".more-menu")) {
-    moreOpen.value = false;
+  if (openMenu.value && !target.closest(".menu-trigger") && !target.closest(".header-menu")) {
+    openMenu.value = null;
   }
 }
-onMounted(() => document.addEventListener("mousedown", onMoreDocClick));
-onBeforeUnmount(() => document.removeEventListener("mousedown", onMoreDocClick));
-
-const emit = defineEmits<{
-  new: [];
-  open: [];
-  "open-folder": [];
-  save: [];
-  "save-as": [];
-  "save-all": [];
-}>();
+onMounted(() => document.addEventListener("mousedown", onMenuDocClick));
+onBeforeUnmount(() => document.removeEventListener("mousedown", onMenuDocClick));
 </script>
 
 <template>
   <!-- 自绘标题栏：红绿灯由系统绘制在左侧，工具栏按钮与标题同一行 -->
   <div class="titlebar" data-tauri-drag-region>
     <!-- 红绿灯 + 系统原生标题占用的区域，标题由系统绘制，避免重复；Windows 无红绿灯，窄占位 -->
-    <div class="traffic-light-space" :class="{ 'tl-space-win': !isMac }" data-tauri-drag-region>
-      <span class="app-title" data-tauri-drag-region>NotePlus+</span>
-    </div>
+    <div class="traffic-light-space" :class="{ 'tl-space-win': !isMac }" data-tauri-drag-region></div>
 
-    <div class="toolbar">
+    <!-- 侧边栏 / 更多：保留在标题栏原位 -->
+    <div class="titlebar-left-toolbar">
       <span
         v-if="settings.toolbar.sidebar"
         class="icon-btn"
         :class="{ active: settings.sidebarVisible }"
-        :style="{ order: orderOf('sidebar') }"
         :title="t('titlebar.sidebar')"
         @click="settings.sidebarVisible = !settings.sidebarVisible"
       >
@@ -107,83 +105,39 @@ const emit = defineEmits<{
           <line x1="6" y1="2.5" x2="6" y2="13.5" />
         </svg>
       </span>
-      <span v-if="settings.toolbar.newFile" class="icon-btn" :style="{ order: orderOf('newFile') }" :title="t('titlebar.newFile')" @click="emit('new')">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+      <span
+        class="menu-trigger menu-text"
+        :class="{ active: openMenu === 'file' }"
+        :title="t('palette.groupFile')"
+        @click="toggleMenu('file', $event)"
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
           <path d="M9 1.5H4a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 4 14.5h8A1.5 1.5 0 0 0 13.5 13V6L9 1.5z" />
           <path d="M9 1.5V6h4.5" />
-          <line x1="8" y1="8.5" x2="8" y2="12" /><line x1="6.2" y1="10.2" x2="9.8" y2="10.2" />
         </svg>
-      </span>
-      <span v-if="settings.toolbar.openFile" class="icon-btn" :style="{ order: orderOf('openFile') }" :title="t('titlebar.openFile')" @click="emit('open')">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-          <path d="M1.5 4.5A1.5 1.5 0 0 1 3 3h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 6v6A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12v-7.5z" />
-        </svg>
-      </span>
-      <span v-if="settings.toolbar.openFolder" class="icon-btn" :style="{ order: orderOf('openFolder') }" :title="t('titlebar.openFolder')" @click="emit('open-folder')">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-          <path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.2l1.3 1.5H13A1.5 1.5 0 0 1 14.5 5v1H4.2a1.5 1.5 0 0 0-1.4 1l-1.3 4V3.5z" />
-          <path d="M1.9 12.7 3.4 8.6a1 1 0 0 1 .94-.66h9.66a1 1 0 0 1 .94 1.34l-1.3 3.72a1.4 1.4 0 0 1-1.32.94H3.2a1.4 1.4 0 0 1-1.3-1.3z" />
-        </svg>
+        <span>{{ t("palette.groupFile") }}</span>
       </span>
       <span
-        v-if="settings.toolbar.save"
-        class="icon-btn"
-        :class="{ 'sep-before': settings.toolbar.sidebar || settings.toolbar.newFile || settings.toolbar.openFile || settings.toolbar.openFolder }"
-        :style="{ order: orderOf('save') }"
-        :title="t('titlebar.save')"
-        @click="emit('save')"
+        class="menu-trigger menu-text"
+        :class="{ active: openMenu === 'edit' }"
+        :title="t('palette.groupEdit')"
+        @click="toggleMenu('edit', $event)"
       >
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-          <path d="M12.5 13.5h-9A1.5 1.5 0 0 1 2 12V4a1.5 1.5 0 0 1 1.5-1.5h7L13.5 5.5V12a1.5 1.5 0 0 1-1 1.4z" />
-          <path d="M5 2.5v3h5v-3" /><rect x="5" y="9" width="6" height="4.5" />
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11.2 2.4l2.4 2.4-8 8-3.2.8.8-3.2 8-8z" /><path d="M9.8 3.8l2.4 2.4" />
         </svg>
+        <span>{{ t("palette.groupEdit") }}</span>
       </span>
-      <span
-        v-if="settings.toolbar.saveAs"
-        class="icon-btn"
-        :class="{ disabled: !activeTab }"
-        :style="{ order: orderOf('saveAs') }"
-        :title="t('titlebar.saveAs')"
-        @click="emit('save-as')"
-      >
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
-          <path d="M10.5 1.5h-6A1.5 1.5 0 0 0 3 3v8a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 13 11V4l-2.5-2.5z" />
-          <path d="M5 12.5v2a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V6" />
-          <path d="M8 6.5v3.5M6.25 8.25h3.5" />
-        </svg>
-      </span>
-      <span v-if="settings.toolbar.saveAll" class="icon-btn" :style="{ order: orderOf('saveAll') }" :title="t('titlebar.saveAll')" @click="emit('save-all')">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-          <path d="M10.5 1.5h-6A1.5 1.5 0 0 0 3 3v8a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 13 11V4l-2.5-2.5z" />
-          <path d="M5 12.5v2a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V6" />
-        </svg>
-      </span>
-      <span
-        v-if="settings.toolbar.format"
-        class="icon-btn"
-        :class="{ disabled: !activeTab }"
-        :style="{ order: orderOf('format') }"
-        :title="t('titlebar.format')"
-        @click="activeTab && formatJsonDocument()"
-      >
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
-          <path d="M6.2 2.2c-1.5 0-2.1.9-2.1 2.4v1.5c0 1-.5 1.7-1.4 1.9.9.2 1.4.9 1.4 1.9v1.5c0 1.5.6 2.4 2.1 2.4" />
-          <path d="M9.8 2.2c1.5 0 2.1.9 2.1 2.4v1.5c0 1 .5 1.7 1.4 1.9-.9.2-1.4.9-1.4 1.9v1.5c0 1.5-.6 2.4-2.1 2.4" />
-          <line x1="8" y1="5.4" x2="8" y2="10.6" stroke-dasharray="1 1.6" />
-        </svg>
-      </span>
-      <!-- 更多菜单入口：默认开启时显示在主操作栏末尾 -->
       <span
         v-if="settings.toolbar.moreMenu"
-        ref="moreTrigger"
-        class="icon-btn more-trigger"
-        :class="{ active: moreOpen }"
-        :style="{ order: orderOf('moreMenu') }"
+        class="menu-trigger menu-text more-trigger"
+        :class="{ active: openMenu === 'more' }"
         :title="t('titlebar.more')"
-        @click="toggleMore"
+        @click="toggleMenu('more', $event)"
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
+        <span>{{ t("titlebar.more") }}</span>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m4 6 4 4 4-4" />
         </svg>
       </span>
     </div>
@@ -277,39 +231,59 @@ const emit = defineEmits<{
   </div>
 
   <Teleport to="body">
-    <div v-if="moreOpen" class="more-menu" :style="{ left: morePos.x + 'px', top: morePos.y + 'px' }">
-      <button v-if="settings.toolbar.tools" class="more-menu-item" @click="openTools">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14.7 6.3a2.4 2.4 0 0 0-3.4 3.4L5 16v3h3l6.3-6.3a2.4 2.4 0 0 0 3.4-3.4l-2-2z" />
-          <path d="M4 4h6M4 4v6" />
-        </svg>
-        <span>{{ t("more.tools") }}</span>
-      </button>
-      <div v-if="!settings.toolbar.tools" class="more-menu-empty">{{ t("more.noTools") }}</div>
+    <div v-if="openMenu" class="header-menu" :style="{ left: menuPos.x + 'px', top: menuPos.y + 'px' }">
+      <template v-if="openMenu === 'file' || openMenu === 'edit'">
+        <button
+          v-for="cmd in openMenu === 'file' ? fileCommands : editCommands"
+          :key="cmd.id"
+          class="menu-item"
+          @click="runMenuCommand(cmd)"
+        >
+          <span>{{ cmd.title }}</span>
+          <span v-if="cmd.shortcut" class="menu-shortcut">{{ cmd.shortcut }}</span>
+        </button>
+      </template>
+      <template v-else>
+        <button v-if="settings.toolbar.tools" class="menu-item" @click="openTools">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a2.4 2.4 0 0 0-3.4 3.4L5 16v3h3l6.3-6.3a2.4 2.4 0 0 0 3.4-3.4l-2-2z" />
+            <path d="M4 4h6M4 4v6" />
+          </svg>
+          <span>{{ t("more.tools") }}</span>
+        </button>
+        <div v-if="!settings.toolbar.tools" class="menu-empty">{{ t("more.noTools") }}</div>
+      </template>
     </div>
   </Teleport>
 </template>
 
 <style scoped>
+/* 标题栏整体放大：按钮/图标随 40px 行高等比提升 */
+.titlebar .icon-btn,
+.titlebar .update-trigger,
+.titlebar .settings-trigger {
+  width: 30px;
+  height: 30px;
+}
+.titlebar .icon-btn svg { width: 17px; height: 17px; }
+.titlebar .update-trigger.has-update { width: auto; }
+.titlebar .repo-link.gitee svg { width: 18px; height: 18px; }
+.titlebar .theme-toggle .theme-icon-anim { width: 19px; height: 19px; }
 .titlebar {
   display: flex;
   align-items: center;
-  height: 36px;
+  height: 35px;
   flex-shrink: 0;
   padding-right: 10px;
-  /* DBX 同款 chrome 实色：与标签栏/状态栏同一层 */
   background: var(--chrome);
   border-bottom: 1px solid var(--border);
   user-select: none;
 }
 .traffic-light-space {
-  /* 红绿灯占位 + 自绘标题（系统标题已用 hiddenTitle 隐藏，避免浅色主题下白字消失） */
-  width: 180px;
+  /* 红绿灯占位（标题已移除）；位置由 tauri.conf.json 的 trafficLightPosition 控制 */
+  width: 90px;
   flex-shrink: 0;
   align-self: stretch;
-  display: flex;
-  align-items: center;
-  padding-left: 86px;
   pointer-events: none;
 }
 /* Windows：无边框窗口没有红绿灯，占位收窄并恢复事件（拖拽区） */
@@ -345,19 +319,15 @@ const emit = defineEmits<{
   background: #e81123;
   color: #fff;
 }
-.app-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  opacity: 0.92;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-.toolbar {
+.titlebar-left-toolbar {
   display: flex;
   align-items: center;
   gap: 0.5px;
   flex-shrink: 0;
+}
+/* 侧边栏按钮与"文件"菜单之间留出更明显的间距 */
+.titlebar-left-toolbar > .icon-btn {
+  margin-right: 10px;
 }
 .titlebar-fill {
   flex: 1;
@@ -368,36 +338,19 @@ const emit = defineEmits<{
 .titlebar > .titlebar-fill ~ * {
   margin-left: 8px;
 }
-.icon-btn.disabled {
-  opacity: 0.35;
-  pointer-events: none;
-}
-/* 分组分隔线：跟随目标按钮左侧，不参与 order 排序 */
-.icon-btn.sep-before {
-  position: relative;
-}
-.icon-btn.sep-before::before {
-  content: "";
-  position: absolute;
-  left: -3px;
-  top: 5px;
-  bottom: 5px;
-  width: 1px;
-  background: var(--border);
-}
 .update-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--ui-radius, 6px);
   background: transparent;
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   flex-shrink: 0;
@@ -440,8 +393,8 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   margin-left: 2px;
   border-radius: var(--ui-radius, 6px);
   color: var(--muted);
@@ -456,20 +409,46 @@ const emit = defineEmits<{
 .settings-trigger.active {
   color: var(--accent);
 }
-.more-trigger.active { color: var(--accent); background: var(--hover); }
-.more-menu {
+.menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--ui-radius, 6px);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.menu-trigger.menu-text {
+  gap: 6px;
+  padding: 0 10px;
+  color: var(--text);
+  font-weight: 700;
+}
+.menu-trigger.menu-text svg { width: 16px; height: 16px; color: var(--accent); }
+.menu-trigger.menu-text.more-trigger svg { color: var(--muted); }
+.menu-trigger:hover,
+.menu-trigger.active {
+  background: var(--hover);
+  color: var(--accent);
+}
+.header-menu {
   position: fixed;
   z-index: 80;
-  min-width: 160px;
+  min-width: 180px;
   padding: 4px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
-.more-menu-item {
+.menu-item {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   width: 100%;
   height: 30px;
@@ -482,10 +461,15 @@ const emit = defineEmits<{
   text-align: left;
   cursor: pointer;
 }
-.more-menu-item svg { color: var(--muted); }
-.more-menu-item:hover { background: var(--hover); }
-.more-menu-item:hover svg { color: var(--accent); }
-.more-menu-empty {
+.menu-item svg { color: var(--muted); }
+.menu-item:hover { background: var(--hover); }
+.menu-item:hover svg { color: var(--accent); }
+.menu-shortcut {
+  color: var(--muted);
+  font-size: 11px;
+  margin-left: auto;
+}
+.menu-empty {
   padding: 8px 10px;
   color: var(--muted);
   font-size: 12px;

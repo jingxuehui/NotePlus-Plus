@@ -205,7 +205,6 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick, true));
 </template>
 
 <style scoped>
-/* DBX 同款 chrome 实色：与标题栏/标签栏同一层 */
 .status-bar {
   background: var(--chrome);
 }

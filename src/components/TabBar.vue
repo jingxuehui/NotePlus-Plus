@@ -372,7 +372,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   background: var(--border);
 }
 
-/* DBX 同款 chrome 实色：与标题栏/状态栏同一层 */
 .tab-strip {
   background: var(--chrome);
 }

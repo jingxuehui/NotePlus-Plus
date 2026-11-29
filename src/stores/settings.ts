@@ -179,7 +179,6 @@ function load(): Settings {
         saved.exitOnClose = !saved.keepInDock;
         delete saved.keepInDock;
       }
-      // 旧版 3 套配色映射到 DBX 调色板
       const legacyAccents: Record<string, AccentName> = {
         blue: "cobalt",
         indigo: "jetbrains",
@@ -244,7 +243,6 @@ function accentColors(dark: string, light: string): AccentColors {
   };
 }
 
-/** 与 DBX 的 13 套配色对应（色值取自其预览色 / 主题强调色） */
 export const ACCENTS: Record<AccentName, AccentColors> = {
   pearl: accentColors("#e8f1fa", "#0b6cb5"),
   mist: accentColors("#a9c4e2", "#37618f"),
@@ -289,7 +287,6 @@ interface SurfacePalette {
   primary: string;
 }
 
-/** 13 套配色的完整表面色板：色值取自 DBX 的 html.theme-* 主题（浅/深各一套） */
 export const THEME_PALETTES: Record<AccentName, { light: SurfacePalette; dark: SurfacePalette }> = {
   pearl: {
     light: { bg: "#ecf0f5", panel: "#ffffff", panel2: "#edf1f6", hover: "#e2e9f2", border: "#d0d7e0", gutter: "#e5eaf1", editor: "#ffffff", text: "#282c34", muted: "#68717e", sidebar: "#eff2f6", primary: "#2e5fa6" },
@@ -358,13 +355,11 @@ export function applyVisual(s: Settings) {
   const accent = ACCENTS[s.accent] ?? ACCENTS.cobalt;
   const light = s.theme === "light";
   const accentHex = light ? accent.light : accent.dark;
-  // 与 DBX 一致：每套配色主题是一整套表面色板（背景/侧栏/边框/文字/编辑器），
   // 而不是把高饱和强调色混进固定中性灰——主题色调干净、彼此差异明显
   const p = (THEME_PALETTES[s.accent] ?? THEME_PALETTES.cobalt)[light ? "light" : "dark"];
   // 磨砂玻璃：UI 变量带 alpha，让窗口底层的原生毛玻璃透出来；
   // 编辑器内部使用同色但实色的 --editor-* 变量，视觉保持原样
   const glass = (hex: string, alpha: string) => `${hex}${alpha}`;
-  // 主题色壁纸层：模拟 DBX 壁纸模式，让半透明磨砂透出的是柔和主题色画面，
   // 而不是深色桌面。用色板里柔和的 primary 主色，避免染成高饱和蓝
   const wash = mixHex(p.panel, p.primary, light ? 0.34 : 0.26);
   const accentVars: Array<[string, string]> = [
@@ -388,7 +383,7 @@ export function applyVisual(s: Settings) {
     ["--sidebar", p.sidebar],
     // 弹窗/菜单等需要高可读性的表面：接近实色的主题面板色
     ["--panel-solid", `${p.panel}e6`],
-    // DBX 同款实色分层：顶栏/标签栏/状态栏用 chrome 色，侧栏用 sidebar 色
+    // 顶栏/标签栏/状态栏用 chrome 色，侧栏用 sidebar 色
     ["--chrome", p.bg],
     ["--sidebar-solid", p.sidebar],
     ["--editor-bg", p.editor],

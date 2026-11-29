@@ -10,7 +10,7 @@
   --text: #c6cfdb;
   --muted: #8f9bab;
   --sidebar: #1c2330;
-  /* DBX 同款实色分层：顶栏/标签栏/状态栏用 chrome 色，侧栏用 sidebar 色 */
+  /* 实色分层：顶栏/标签栏/状态栏用 chrome 色，侧栏用 sidebar 色 */
   --chrome: #202836;
   --sidebar-solid: #1c2330;
   /* 弹窗/菜单等需要高可读性的表面：接近实色的主题面板色 */
@@ -53,26 +53,26 @@
   --workspace-19: #7e57c2;
   --workspace-20: #66bb6a;
   /* 对应淡色背景：根文件夹整行与子项 hover 使用 */
-  --workspace-1-tint: #4fc3f752;
-  --workspace-2-tint: #81c78452;
-  --workspace-3-tint: #ffb74d52;
-  --workspace-4-tint: #ba68c852;
-  --workspace-5-tint: #4dd0e152;
-  --workspace-6-tint: #e5737352;
-  --workspace-7-tint: #aed58152;
-  --workspace-8-tint: #7986cb52;
-  --workspace-9-tint: #f0629252;
-  --workspace-10-tint: #4db6ac52;
-  --workspace-11-tint: #fff17652;
-  --workspace-12-tint: #9575cd52;
-  --workspace-13-tint: #ff8a6552;
-  --workspace-14-tint: #a1887f52;
-  --workspace-15-tint: #90a4ae52;
-  --workspace-16-tint: #dce77552;
-  --workspace-17-tint: #26c6da52;
-  --workspace-18-tint: #ffb30052;
-  --workspace-19-tint: #7e57c252;
-  --workspace-20-tint: #66bb6a52;
+  --workspace-1-tint: #4fc3f738;
+  --workspace-2-tint: #81c78438;
+  --workspace-3-tint: #ffb74d38;
+  --workspace-4-tint: #ba68c838;
+  --workspace-5-tint: #4dd0e138;
+  --workspace-6-tint: #e5737338;
+  --workspace-7-tint: #aed58138;
+  --workspace-8-tint: #7986cb38;
+  --workspace-9-tint: #f0629238;
+  --workspace-10-tint: #4db6ac38;
+  --workspace-11-tint: #fff17638;
+  --workspace-12-tint: #9575cd38;
+  --workspace-13-tint: #ff8a6538;
+  --workspace-14-tint: #a1887f38;
+  --workspace-15-tint: #90a4ae38;
+  --workspace-16-tint: #dce77538;
+  --workspace-17-tint: #26c6da38;
+  --workspace-18-tint: #ffb30038;
+  --workspace-19-tint: #7e57c238;
+  --workspace-20-tint: #66bb6a38;
 }
 
 body.theme-light {
@@ -109,14 +109,6 @@ body.theme-light {
   --workspace-6: #c5392f;
   --workspace-7: #558b2f;
   --workspace-8: #3949ab;
-  --workspace-1-tint: #0b6cb54d;
-  --workspace-2-tint: #2e7d324d;
-  --workspace-3-tint: #b26a004d;
-  --workspace-4-tint: #8e24aa4d;
-  --workspace-5-tint: #007c824d;
-  --workspace-6-tint: #c5392f4d;
-  --workspace-7-tint: #558b2f4d;
-  --workspace-8-tint: #3949ab4d;
   --workspace-9: #c2185b;
   --workspace-10: #00897b;
   --workspace-11: #8d7400;
@@ -129,18 +121,26 @@ body.theme-light {
   --workspace-18: #a66a00;
   --workspace-19: #4527a0;
   --workspace-20: #388e3c;
-  --workspace-9-tint: #c2185b4d;
-  --workspace-10-tint: #00897b4d;
-  --workspace-11-tint: #8d74004d;
-  --workspace-12-tint: #5e35b14d;
-  --workspace-13-tint: #d843154d;
-  --workspace-14-tint: #6d4c414d;
-  --workspace-15-tint: #546e7a4d;
-  --workspace-16-tint: #8277174d;
-  --workspace-17-tint: #0097a74d;
-  --workspace-18-tint: #a66a004d;
-  --workspace-19-tint: #4527a04d;
-  --workspace-20-tint: #388e3c4d;
+  --workspace-1-tint: #0b6cb533;
+  --workspace-2-tint: #2e7d3233;
+  --workspace-3-tint: #b26a0033;
+  --workspace-4-tint: #8e24aa33;
+  --workspace-5-tint: #007c8233;
+  --workspace-6-tint: #c5392f33;
+  --workspace-7-tint: #558b2f33;
+  --workspace-8-tint: #3949ab33;
+  --workspace-9-tint: #c2185b33;
+  --workspace-10-tint: #00897b33;
+  --workspace-11-tint: #8d740033;
+  --workspace-12-tint: #5e35b133;
+  --workspace-13-tint: #d8431533;
+  --workspace-14-tint: #6d4c4133;
+  --workspace-15-tint: #546e7a33;
+  --workspace-16-tint: #82771733;
+  --workspace-17-tint: #0097a733;
+  --workspace-18-tint: #a66a0033;
+  --workspace-19-tint: #4527a033;
+  --workspace-20-tint: #388e3c33;
 }
 
 * {

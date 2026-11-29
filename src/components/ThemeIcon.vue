@@ -8,7 +8,6 @@ withDefaults(
 </script>
 
 <template>
-  <!-- 图标形状取自 DBX 使用的 Lucide 图标：Sun / Moon / SunMoon（ISC License） -->
   <svg
     :width="size"
     :height="size"

@@ -3,6 +3,7 @@ import { defineAsyncComponent, onMounted, onBeforeUnmount, ref } from "vue";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import FileTree from "./components/FileTree.vue";
 import TitleBar from "./components/TitleBar.vue";
+import MenuBar from "./components/MenuBar.vue";
 import TabBar from "./components/TabBar.vue";
 import EditorPane from "./components/EditorPane.vue";
 import ImagePreview from "./components/ImagePreview.vue";
@@ -295,17 +296,19 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="h-full flex flex-col bg-app text-main">
-    <TitleBar
-      @new="newTab"
-      @open="openWithDialog"
-      @open-folder="openFolder"
-      @save="activeTab && saveTab(activeTab)"
-      @save-as="activeTab && saveTabAs(activeTab)"
-      @save-all="saveAll"
-    />
+    <TitleBar />
     <div class="flex flex-1 min-h-0 main-row">
       <FileTree v-if="settings.sidebarVisible" @close-folder="closeFolder" />
       <div class="flex-1 flex flex-col min-w-0 min-h-0 right-col">
+        <!-- 独立菜单栏：位于标题栏与标签栏之间；侧边栏/更多按钮仍在标题栏原位 -->
+        <MenuBar
+          @new="newTab"
+          @open="openWithDialog"
+          @open-folder="openFolder"
+          @save="activeTab && saveTab(activeTab)"
+          @save-as="activeTab && saveTabAs(activeTab)"
+          @save-all="saveAll"
+        />
         <TabBar
           @close="requestClose"
           @close-others="requestCloseOthers"

@@ -32,7 +32,7 @@ const navItems: { key: SectionKey; label: string }[] = [
 const section = ref<SectionKey>("appearance");
 const search = ref("");
 
-// 配色主题：与 DBX 一致的 13 套主题（原生 select 的 option 无法渲染彩色圆点）
+// 配色主题：13 套主题（原生 select 的 option 无法渲染彩色圆点）
 const ACCENT_LABELS: Record<AccentName, string> = {
   pearl: "accent.pearl",
   mist: "accent.mist",
@@ -48,7 +48,7 @@ const ACCENT_LABELS: Record<AccentName, string> = {
   cursor: "Cursor",
   claude: "Claude",
 };
-// DBX 配色预览色
+// 配色预览色
 const ACCENT_PREVIEW: Record<AccentName, string> = {
   pearl: "#ffffff",
   mist: "#e4eaf2",
@@ -72,7 +72,7 @@ const accentOptions = computed(() =>
   }))
 );
 
-// 与 DBX 一致的语言 / 缩放档位 / 界面字体选项
+// 语言 / 缩放档位 / 界面字体选项
 // 不使用旗帜 emoji：Windows WebView2 缺少彩色旗帜字体，会退化成字母码；改用自绘 CSS 徽章
 // 仅保留已完整实现的三种语言；其余语言尚未翻译，暂不提供选项
 const LANGUAGE_OPTIONS = [
@@ -1024,7 +1024,6 @@ onBeforeUnmount(() => {
 }
 .group-title:first-child { margin-top: 8px; }
 
-/* 与 DBX 外观设置一致：三列格子，每项独立成框 */
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
