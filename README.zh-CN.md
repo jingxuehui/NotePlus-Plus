@@ -142,7 +142,7 @@ pnpm release
 1. `scripts/release.mjs` — 以 `src-tauri/tauri.conf.json` 为权威版本号，patch 位 +1 并同步写入 `package.json` 与 `src-tauri/Cargo.toml`
 2. `tauri build` — 自动执行 `vue-tsc` 类型检查；macOS 上由 `scripts/post-build.sh` 完成本地化声明、ad-hoc 签名与 dmg 重打包
 3. `scripts/upload-release.mjs` — 将 macOS 产物推送到 GitHub Release 与 Gitee Release（tag 为 `v<版本号>`）
-4. `.github/workflows/build-windows.yml` — 由 tag 触发，按 tag 同步版本号，在 `windows-latest` 上构建并补传 `.exe` / `.msi` 到两个 Release
+4. `.github/workflows/build-windows.yml` — 由 tag 触发，按 tag 同步版本号，在 `windows-latest` 上构建带签名的 `.exe` / `.msi`，补传安装包与 `.sig`，并把 `windows-x86_64` 合入 `latest.json`（预览版为 `latest-preview.json`）
 
 发布预览版：
 
@@ -164,6 +164,14 @@ pnpm release:upload
 GH_TOKEN=github_pat_xxx
 GITEE_TOKEN=xxx
 ```
+
+GitHub Actions 还需要在仓库 Secrets 中配置更新签名密钥（公钥已内置在 `tauri.conf.json`）：
+
+- `TAURI_SIGNING_PRIVATE_KEY` — `~/.noteplus-updater.key` 的完整内容（必需，缺失时 Windows CI 会直接失败）
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — 仅当私钥设有密码时需要
+- `GITHUB_TOKEN` 由 Actions 自动提供，`GITEE_TOKEN` 可选
+
+Windows workflow 也支持手动触发，需填写 `tag`（如 `v0.1.8` 或 `v0.1.8-beta.1`）。
 
 ## Tech Stack
 

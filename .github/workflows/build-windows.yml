@@ -6,6 +6,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "要补传安装包的 Release tag，例如 v0.1.8 或 v0.1.8-beta.1"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -13,6 +18,8 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
@@ -34,23 +41,52 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
+      - name: 检查更新签名密钥
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "缺少 secrets.TAURI_SIGNING_PRIVATE_KEY，Windows 更新产物无法签名" >&2
+            exit 1
+          fi
+
       - name: 按 tag 同步版本号
         shell: bash
-        run: node scripts/use-tag-version.mjs "$GITHUB_REF_NAME"
+        run: node scripts/use-tag-version.mjs "$TAG"
 
       # Windows 平台会自动合并 tauri.windows.conf.json（NSIS/MSI 目标）
-      - name: 打包 Windows 安装包
-        run: pnpm tauri build
+      - name: 打包 Windows 安装包（带更新签名）
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: node scripts/build-release.mjs
+
+      # 先合并清单：预览通道 release 可能尚未创建，合并脚本会按需创建
+      - name: 合并 Windows 平台到更新清单
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          args=(--tag "$TAG")
+          if [[ "$TAG" == *-* ]]; then args+=(--preview); fi
+          node scripts/merge-windows-manifest.mjs "${args[@]}"
 
       - name: 补传 GitHub Release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${GITHUB_REF_NAME}" \
+          assets=()
+          for f in \
             src-tauri/target/release/bundle/nsis/*.exe \
+            src-tauri/target/release/bundle/nsis/*.exe.sig \
             src-tauri/target/release/bundle/msi/*.msi \
-            --clobber --repo "${GITHUB_REPOSITORY}"
+            src-tauri/target/release/bundle/msi/*.msi.sig; do
+            [ -f "$f" ] && assets+=("$f")
+          done
+          gh release upload "$TAG" "${assets[@]}" --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: 补传 Gitee Release
         shell: bash
@@ -61,6 +97,6 @@ jobs:
             echo "未配置 GITEE_TOKEN secret，跳过 Gitee 上传"
             exit 0
           fi
-          node scripts/upload-gitee-assets.mjs "$GITHUB_REF_NAME" \
+          node scripts/upload-gitee-assets.mjs "$TAG" \
             src-tauri/target/release/bundle/nsis/*.exe \
             src-tauri/target/release/bundle/msi/*.msi

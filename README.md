@@ -140,7 +140,7 @@ What happens:
 1. `scripts/release.mjs` — takes `src-tauri/tauri.conf.json` as the source of truth, bumps the patch version and syncs it into `package.json` and `src-tauri/Cargo.toml`
 2. `tauri build` — type-checks (`vue-tsc`), applies `scripts/post-build.sh` on macOS (localization declaration, ad-hoc signing, dmg rebuild)
 3. `scripts/upload-release.mjs` — uploads the macOS artifacts to GitHub Release and Gitee Release under tag `v<version>`
-4. `.github/workflows/build-windows.yml` — triggered by the tag, syncs the version from the tag, builds on `windows-latest` and uploads `.exe` / `.msi` to both releases
+4. `.github/workflows/build-windows.yml` — triggered by the tag, syncs the version from the tag, builds signed `.exe` / `.msi` on `windows-latest`, uploads them (plus `.sig`) and merges `windows-x86_64` into `latest.json` (or `latest-preview.json`)
 
 To publish a preview (prerelease) build:
 
@@ -162,6 +162,14 @@ Upload requires tokens (choose one; never commit them): environment variables `G
 GH_TOKEN=github_pat_xxx
 GITEE_TOKEN=xxx
 ```
+
+GitHub Actions also needs the updater signing key as repository secrets (the public half is already in `tauri.conf.json`):
+
+- `TAURI_SIGNING_PRIVATE_KEY` — contents of `~/.noteplus-updater.key` (required; Windows CI fails fast without it)
+- `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — only if that key has a password
+- `GITHUB_TOKEN` is provided automatically; `GITEE_TOKEN` is optional
+
+The Windows workflow can also be run manually with a `tag` input, e.g. `v0.1.8` or `v0.1.8-beta.1`.
 
 ## Tech Stack
 
