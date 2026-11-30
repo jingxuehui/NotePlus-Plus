@@ -342,7 +342,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
   max-height: min(720px, 88vh);
   display: flex;
   flex-direction: column;
-  background: var(--panel);
+  background: var(--popup-bg);
   border: 1px solid var(--border);
   border-radius: calc(var(--ui-radius, 6px) + 4px);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
@@ -465,7 +465,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   color: var(--muted);
   font-size: 12px;
   line-height: 1.7;
@@ -530,7 +530,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
 .uc-panel-head p { margin: 0; }
 .uc-head-actions { display: flex; gap: 8px; flex-shrink: 0; }
 .uc-release-list { display: flex; flex-direction: column; gap: 8px; }
-.uc-release-item { border: 1px solid var(--border); border-radius: var(--ui-radius, 6px); background: var(--panel-2); overflow: hidden; }
+.uc-release-item { border: 1px solid var(--border); border-radius: var(--ui-radius, 6px); background: var(--popup-bg-2); overflow: hidden; }
 .uc-release-toggle {
   display: flex;
   align-items: center;
@@ -559,7 +559,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
   padding: 2px 5px;
   border-radius: 3px;
   background: var(--accent);
-  color: var(--panel);
+  color: var(--popup-bg);
   font-size: 10px;
   font-weight: 600;
   line-height: 1;
@@ -605,7 +605,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
   height: 28px;
   padding: 0 8px;
   color: var(--text);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
   outline: none;
@@ -616,7 +616,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   color: var(--text);
   font-size: 12px;
   cursor: pointer;
@@ -624,7 +624,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown, true));
 .uc-btn:hover:not(:disabled) { background: var(--hover); }
 .uc-btn:disabled { opacity: 0.55; cursor: default; }
 .uc-btn.ghost { border-color: transparent; background: transparent; }
-.uc-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.uc-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--popup-bg); }
 .uc-btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.12); }
 .uc-btn.sm { height: 28px; padding: 0 10px; font-size: 11px; }
 .uc-btn.wide { width: 100%; }

@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
       <div class="np-search-row">
         <button
           class="np-search-btn np-search-toggle"
-          :title="findState.showReplace ? t('find.collapseReplace') : t('find.expandReplace')"
+          :data-tip="findState.showReplace ? t('find.collapseReplace') : t('find.expandReplace')"
           @click="findState.showReplace = !findState.showReplace"
         >
           <svg viewBox="0 0 16 16" width="14" height="14" :class="{ 'np-rotated': findState.showReplace }">
@@ -110,19 +110,19 @@ onBeforeUnmount(() => {
           <button
             class="np-search-flag"
             :class="{ active: findState.caseSensitive }"
-            :title="t('find.caseSensitive')"
+            :data-tip="t('find.caseSensitive')"
             @click="findState.caseSensitive = !findState.caseSensitive"
           >Aa</button>
           <button
             class="np-search-flag"
             :class="{ active: findState.wholeWord }"
-            :title="t('find.wholeWord')"
+            :data-tip="t('find.wholeWord')"
             @click="findState.wholeWord = !findState.wholeWord"
           >W</button>
           <button
             class="np-search-flag np-search-flag-mono"
             :class="{ active: findState.regexp }"
-            :title="t('find.regexpTip')"
+            :data-tip="t('find.regexpTip')"
             @click="findState.regexp = !findState.regexp"
           >.*</button>
         </div>
@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
         <button
           class="np-search-btn"
           :disabled="!findState.search || findState.matchCount === 0"
-          :title="t('find.selectAllTip', { limit: MATCH_LIMIT })"
+          :data-tip="t('find.selectAllTip', { limit: MATCH_LIMIT })"
           @click="selectAllMatches"
         >
           <svg viewBox="0 0 16 16" width="15" height="15">
@@ -149,16 +149,16 @@ onBeforeUnmount(() => {
             <path d="M11.2 6.4l1.1 1.1 2.2-2.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.1 1)" />
           </svg>
         </button>
-        <span v-if="findState.inSelectionScope" class="np-search-scope" :title="t('find.selectionOnly')">
+        <span v-if="findState.inSelectionScope" class="np-search-scope" :data-tip="t('find.selectionOnly')">
           {{ t("find.selectionOnly") }}
         </span>
-        <button class="np-search-btn" :title="t('find.prevTip')" @click="prevMatch">
+        <button class="np-search-btn" :data-tip="t('find.prevTip')" @click="prevMatch">
           <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 3.5L3.5 8 8 12.5z" fill="currentColor" /></svg>
         </button>
-        <button class="np-search-btn" :title="t('find.nextTip')" @click="nextMatch">
+        <button class="np-search-btn" :data-tip="t('find.nextTip')" @click="nextMatch">
           <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 3.5L12.5 8 8 12.5z" fill="currentColor" /></svg>
         </button>
-        <button class="np-search-btn" :title="t('find.close')" @click="closeFindPanel">
+        <button class="np-search-btn" :data-tip="t('find.closeTip')" @click="closeFindPanel">
           <svg viewBox="0 0 16 16" width="14" height="14">
             <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
           </svg>
@@ -180,8 +180,8 @@ onBeforeUnmount(() => {
             @keydown="onReplaceKeydown"
           />
         </div>
-        <button class="np-search-text-btn" :title="t('find.replace')" @click="replaceOne">{{ t("find.replace") }}</button>
-        <button class="np-search-text-btn" :title="t('find.replaceAll')" @click="replaceAll">{{ t("find.replaceAll") }}</button>
+        <button class="np-search-text-btn" :data-tip="t('find.replace')" @click="replaceOne">{{ t("find.replace") }}</button>
+        <button class="np-search-text-btn" :data-tip="t('find.replaceAll')" @click="replaceAll">{{ t("find.replaceAll") }}</button>
       </div>
     </div>
   </Transition>
@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel);
+  background: var(--popup-bg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   color: var(--text);
   user-select: none;
@@ -338,7 +338,7 @@ body.theme-light .np-search-panel {
   padding: 0 9px;
   border: 1px solid var(--border);
   border-radius: calc(var(--ui-radius, 6px) - 2px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   color: var(--text);
   font-size: 11px;
   white-space: nowrap;

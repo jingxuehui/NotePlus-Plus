@@ -36,7 +36,7 @@ import { ui, resolveModal } from "@/stores/ui";
   z-index: 100;
 }
 .modal-box {
-  background: var(--panel);
+  background: var(--popup-bg);
   border: 1px solid var(--border);
   border-radius: calc(var(--ui-radius, 6px) + 6px);
   padding: 20px 22px;

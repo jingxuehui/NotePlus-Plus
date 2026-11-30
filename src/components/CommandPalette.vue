@@ -175,7 +175,7 @@ onBeforeUnmount(() => {
   max-height: min(520px, 80vh);
   display: flex;
   flex-direction: column;
-  background: var(--panel);
+  background: var(--popup-bg);
   border: 1px solid var(--border);
   border-radius: calc(var(--ui-radius, 6px) + 4px);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
   height: 20px;
   padding: 0 5px;
   box-sizing: border-box;
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   border: 1px solid var(--border);
   border-radius: calc(var(--ui-radius, 6px) - 2px);
   font-family: "SF Mono", Menlo, monospace;

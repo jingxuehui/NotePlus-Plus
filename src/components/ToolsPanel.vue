@@ -46,10 +46,10 @@ function jsonExtensions(onChange: (text: string) => void) {
     themeComp.of(settings.theme === "light" ? lightTheme() : darkTheme()),
     EditorView.lineWrapping,
     EditorView.theme({
-      "&": { height: "100%", backgroundColor: "var(--panel-2)", fontSize: "12px" },
+      "&": { height: "100%", backgroundColor: "var(--popup-bg-2)", fontSize: "12px" },
       ".cm-scroller": { fontFamily: "'SF Mono', Menlo, Monaco, 'Courier New', monospace", lineHeight: "1.6" },
       ".cm-content": { padding: "8px 0" },
-      ".cm-gutters": { backgroundColor: "var(--panel-2)", border: "none", borderRight: "1px solid var(--border)" },
+      ".cm-gutters": { backgroundColor: "var(--popup-bg-2)", border: "none", borderRight: "1px solid var(--border)" },
     }),
     EditorView.updateListener.of((update) => {
       if (update.docChanged) onChange(update.state.doc.toString());
@@ -480,7 +480,7 @@ onBeforeUnmount(() => {
   max-height: min(700px, 88vh);
   display: flex;
   flex-direction: column;
-  background: var(--panel);
+  background: var(--popup-bg);
   border: 1px solid var(--border);
   border-radius: calc(var(--ui-radius, 6px) + 4px);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
@@ -524,19 +524,19 @@ onBeforeUnmount(() => {
 }
 .tool-btn {
   height: 28px; padding: 0 10px; border: 1px solid var(--border);
-  border-radius: var(--ui-radius, 6px); background: var(--panel-2);
+  border-radius: var(--ui-radius, 6px); background: var(--popup-bg-2);
   color: var(--text); font-size: 12px; cursor: pointer;
 }
 .tool-btn:hover:not(:disabled) { background: var(--hover); }
 .tool-btn:disabled { opacity: 0.5; cursor: default; }
-.tool-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); font-weight: 500; }
+.tool-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--popup-bg); font-weight: 500; }
 .tool-btn.primary:hover:not(:disabled) { filter: brightness(1.12); background: var(--accent); }
 .tool-error { margin: 0; color: var(--text); font-size: 12px; }
 .diff-editors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 180px; flex: 1; }
 .json-editor {
   flex: 1; min-height: 150px; overflow: hidden;
   border: 1px solid var(--border); border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
 }
 .json-editor:focus-within { border-color: var(--accent); }
 .json-editor .cm-editor { height: 100%; }
@@ -544,7 +544,7 @@ onBeforeUnmount(() => {
 .diff-col-head { color: var(--muted); font-size: 12px; }
 .tool-textarea {
   width: 100%; flex: 1; min-height: 150px; resize: vertical;
-  background: var(--panel-2); border: 1px solid var(--border);
+  background: var(--popup-bg-2); border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px); padding: 10px; color: var(--text);
   font-family: "'SF Mono', Menlo, Monaco, monospace"; font-size: 12px;
   line-height: 1.6; outline: none; user-select: text;
@@ -580,7 +580,7 @@ onBeforeUnmount(() => {
 .crypto-check { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; cursor: pointer; }
 .crypto-check input { accent-color: var(--accent); cursor: pointer; }
 .tool-select, .tool-input {
-  height: 28px; padding: 0 8px; background: var(--panel-2);
+  height: 28px; padding: 0 8px; background: var(--popup-bg-2);
   border: 1px solid var(--border); border-radius: var(--ui-radius, 6px);
   color: var(--text); font-size: 12px; outline: none;
 }

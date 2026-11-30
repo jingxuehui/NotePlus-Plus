@@ -46,7 +46,8 @@ const arrowX = computed(() => {
 <style scoped>
 .app-tip {
   position: fixed;
-  z-index: 3000;
+  /* 必须高于查找面板（9999），否则面板按钮的提示会被面板背景盖住 */
+  z-index: 10000;
   transform: translate(-50%, -100%);
   width: max-content;
   max-width: 320px;

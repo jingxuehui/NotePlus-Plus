@@ -847,7 +847,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   /* 用接近实色的主题面板色：颜色干净且随配色主题变化，磨砂质感由模糊与边缘透出体现 */
-  background: var(--panel-solid, var(--panel));
+  background: var(--popup-bg);
   backdrop-filter: blur(28px) saturate(1.3);
   -webkit-backdrop-filter: blur(28px) saturate(1.3);
   border: 1px solid var(--border);
@@ -968,7 +968,7 @@ onBeforeUnmount(() => {
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
 }
 .toolbar-group-title {
   display: flex;
@@ -1087,7 +1087,7 @@ select {
   appearance: none;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   color: var(--text);
   font-size: 14px;
   outline: none;
@@ -1106,7 +1106,7 @@ select:focus { border-color: var(--accent); }
   gap: 8px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   color: var(--text);
   font-size: 14px;
   cursor: pointer;
@@ -1128,7 +1128,7 @@ select:focus { border-color: var(--accent); }
   right: 0;
   z-index: 30;
   padding: 4px;
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
@@ -1163,7 +1163,7 @@ select:focus { border-color: var(--accent); }
   gap: 9px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   color: var(--text);
   font-size: 14px;
   cursor: pointer;
@@ -1185,7 +1185,7 @@ select:focus { border-color: var(--accent); }
   max-height: 320px;
   overflow: auto;
   padding: 4px;
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
@@ -1221,7 +1221,7 @@ select:focus { border-color: var(--accent); }
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: calc(var(--ui-radius, 6px) + 2px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   transition: border-color 0.15s, background-color 0.15s;
 }
 .pair-row > div:hover {
@@ -1239,7 +1239,7 @@ select:focus { border-color: var(--accent); }
   padding: 0 16px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   color: var(--muted);
   font-size: 13px;
   cursor: pointer;
@@ -1248,7 +1248,7 @@ select:focus { border-color: var(--accent); }
 .segmented button:hover { background: var(--hover); color: var(--text); }
 .segmented button.on {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, var(--panel-2));
+  background: color-mix(in srgb, var(--accent) 16%, var(--popup-bg-2));
   color: var(--accent);
   font-weight: 600;
 }
@@ -1259,7 +1259,7 @@ select:focus { border-color: var(--accent); }
   width: 28px; height: 28px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   color: var(--text);
   font-size: 15px;
   line-height: 1;
@@ -1298,7 +1298,7 @@ select:focus { border-color: var(--accent); }
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -1307,7 +1307,7 @@ select:focus { border-color: var(--accent); }
 .choice-card:hover { border-color: var(--muted); }
 .choice-card.on {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--panel-2));
+  background: color-mix(in srgb, var(--accent) 10%, var(--popup-bg-2));
 }
 .choice-title { font-size: 14px; font-weight: 600; color: var(--text); }
 .choice-card.on .choice-title { color: var(--accent); }
@@ -1344,13 +1344,13 @@ select:focus { border-color: var(--accent); }
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
 }
 .update-icon {
   width: 42px; height: 42px;
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--ui-radius, 6px);
-  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+  background: color-mix(in srgb, var(--accent) 18%, var(--popup-bg));
   color: var(--accent);
 }
 .update-info { flex: 1; }
@@ -1378,7 +1378,7 @@ select:focus { border-color: var(--accent); }
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
 }
 
 /* 关于我们 */
@@ -1410,7 +1410,7 @@ select:focus { border-color: var(--accent); }
   padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: 20px;
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   color: var(--text);
   font-size: 12px;
 }
@@ -1442,7 +1442,7 @@ select:focus { border-color: var(--accent); }
   padding: 0 16px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
-  background: var(--panel-2);
+  background: var(--popup-bg-2);
   color: var(--text);
   font-size: 13px;
   cursor: pointer;
@@ -1453,7 +1453,7 @@ select:focus { border-color: var(--accent); }
   opacity: 0.45;
   cursor: not-allowed;
 }
-.btn:disabled:hover { background: var(--panel-2); }
+.btn:disabled:hover { background: var(--popup-bg-2); }
 .btn.ghost { background: transparent; color: var(--muted); }
 .btn.ghost:hover { background: var(--hover); color: var(--text); }
 .btn.primary {

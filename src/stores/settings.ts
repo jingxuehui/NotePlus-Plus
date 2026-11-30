@@ -394,8 +394,11 @@ export function applyVisual(s: Settings) {
     ["--muted", p.muted],
     ["--sidebar", p.sidebar],
     // 弹窗/菜单等需要高可读性的表面：接近实色的主题面板色
-    // 浅色主题下实色面板完全不透明，作为框架垫底隔绝深色壁纸；深色主题保留轻微磨砂
-    ["--panel-solid", light ? p.panel : `${p.panel}e6`],
+    // 浅色主题下实色面板完全不透明，作为框架垫底隔绝深色壁纸；深色主题也提高不透明度
+    ["--panel-solid", light ? p.panel : `${p.panel}f5`],
+    // 弹出层（设置 / 更新 / 命令面板 / 菜单 / 右键菜单等）：接近实色，跨平台不受壁纸影响
+    ["--popup-bg", light ? `${p.panel}fb` : `${p.panel}f5`],
+    ["--popup-bg-2", light ? `${p.panel2}f7` : `${p.panel2}f5`],
     // 顶栏/标签栏/状态栏用 chrome 色，侧栏用 sidebar 色
     ["--chrome", p.bg],
     ["--sidebar-solid", p.sidebar],

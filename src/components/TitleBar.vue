@@ -472,7 +472,7 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onMenuDocClick))
   z-index: 80;
   min-width: 180px;
   padding: 4px;
-  background: var(--panel);
+  background: var(--popup-bg);
   border: 1px solid var(--border);
   border-radius: var(--ui-radius, 6px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);

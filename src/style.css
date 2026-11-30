@@ -14,7 +14,10 @@
   --chrome: #202836;
   --sidebar-solid: #1c2330;
   /* 弹窗/菜单等需要高可读性的表面：接近实色的主题面板色 */
-  --panel-solid: #1f2633e6;
+  --panel-solid: #1f2633f5;
+  /* 弹出层：接近实色，Windows/macOS 都不被桌面壁纸压暗 */
+  --popup-bg: #1f2633f5;
+  --popup-bg-2: #2b3546f5;
   /* 主题色壁纸层：让半透明磨砂透出柔和的主题色画面，而非深色桌面 */
   --glass-wash: radial-gradient(130% 110% at 6% -12%, #3b496059 0%, transparent 62%),
     radial-gradient(120% 100% at 100% 112%, #3b49603d 0%, transparent 60%);
@@ -87,6 +90,8 @@ body.theme-light {
   --chrome: #e4ecf7;
   --sidebar-solid: #e8eff8;
   --panel-solid: #ffffff;
+  --popup-bg: #fffffffb;
+  --popup-bg-2: #e8f0faf7;
   --glass-wash: radial-gradient(130% 110% at 6% -12%, #b7cae766 0%, transparent 62%),
     radial-gradient(120% 100% at 100% 112%, #b7cae740 0%, transparent 60%);
   --accent: #0b6cb5;
