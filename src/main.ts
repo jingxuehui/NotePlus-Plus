@@ -16,6 +16,6 @@ window.__dismissBootSplash = () => {
   const wait = Math.max(0, BOOT_MIN_MS - (Date.now() - bootStartedAt));
   window.setTimeout(() => {
     boot.classList.add("leaving");
-    window.setTimeout(() => boot.remove(), 500);
+    window.setTimeout(() => boot.remove(), 800);
   }, wait);
 };
