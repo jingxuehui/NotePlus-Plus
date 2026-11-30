@@ -6,7 +6,7 @@ import { updater } from "@/stores/updater";
 import { paletteCommands, type PaletteCommand } from "@/stores/commands";
 import { openExternal } from "@/commands";
 import { t } from "@/i18n";
-import { isMac } from "@/utils/platform";
+import { isMac, convertShortcut, shortcutKeys } from "@/utils/platform";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import ShortcutHint from "./ShortcutHint.vue";
 import ThemeIcon from "./ThemeIcon.vue";
@@ -54,6 +54,9 @@ async function onUpdateClick() {
 type HeaderMenu = "file" | "edit" | "view" | "more";
 const openMenu = ref<HeaderMenu | null>(null);
 const menuPos = ref({ x: 0, y: 0 });
+// 最大化后 macOS 不再绘制系统红绿灯，收窄占位让左侧菜单整体左移
+const maximized = ref(false);
+let unlistenResize: (() => void) | null = null;
 
 function menuCommands(prefix: string): PaletteCommand[] {
   return paletteCommands.filter((c) => c.id.startsWith(prefix));
@@ -87,6 +90,12 @@ function runMenuCommand(cmd: PaletteCommand) {
   openMenu.value = null;
   void cmd.run();
 }
+
+/** 菜单快捷键统一显示为 ?+? 形式：macOS 用符号键帽，Windows 用 Ctrl/Shift/Alt */
+function menuShortcut(s?: string): string {
+  if (!s) return "";
+  return isMac ? shortcutKeys(s).flat().join("+") : convertShortcut(s);
+}
 function openTools() {
   openMenu.value = null;
   toggleTools(true);
@@ -97,15 +106,29 @@ function onMenuDocClick(e: MouseEvent) {
     openMenu.value = null;
   }
 }
-onMounted(() => document.addEventListener("mousedown", onMenuDocClick));
-onBeforeUnmount(() => document.removeEventListener("mousedown", onMenuDocClick));
+onMounted(() => {
+  document.addEventListener("mousedown", onMenuDocClick);
+  const win = getCurrentWindow();
+  void win.isMaximized().then((v) => { maximized.value = v; }).catch(() => {});
+  void win.onResized(() => {
+    void win.isMaximized().then((v) => { maximized.value = v; }).catch(() => {});
+  }).then((unlisten) => { unlistenResize = unlisten; }).catch(() => {});
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("mousedown", onMenuDocClick);
+  unlistenResize?.();
+});
 </script>
 
 <template>
   <!-- 自绘标题栏：红绿灯由系统绘制在左侧，工具栏按钮与标题同一行 -->
   <div class="titlebar" data-tauri-drag-region>
     <!-- 红绿灯 + 系统原生标题占用的区域，标题由系统绘制，避免重复；Windows 无红绿灯，窄占位 -->
-    <div class="traffic-light-space" :class="{ 'tl-space-win': !isMac }" data-tauri-drag-region></div>
+    <div
+      class="traffic-light-space"
+      :class="{ 'tl-space-win': !isMac, 'tl-space-max': isMac && maximized }"
+      data-tauri-drag-region
+    ></div>
 
     <!-- 侧边栏 / 更多：保留在标题栏原位 -->
     <div class="titlebar-left-toolbar">
@@ -270,7 +293,7 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onMenuDocClick))
             <button v-else-if="row.cmd" class="menu-item" @click="runMenuCommand(row.cmd)">
               <span class="menu-check">{{ row.cmd.checked?.() ? "✓" : "" }}</span>
               <span>{{ row.cmd.title }}</span>
-              <span v-if="row.cmd.shortcut" class="menu-shortcut">{{ row.cmd.shortcut }}</span>
+              <span v-if="row.cmd.shortcut" class="menu-shortcut">{{ menuShortcut(row.cmd.shortcut) }}</span>
             </button>
           </div>
         </template>
@@ -323,6 +346,10 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onMenuDocClick))
   width: auto;
   padding: 0 14px;
   pointer-events: auto;
+}
+/* 最大化后系统不再绘制红绿灯，占位收窄让左侧菜单向左贴合 */
+.traffic-light-space.tl-space-max {
+  width: 8px;
 }
 .win-controls {
   display: flex;

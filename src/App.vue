@@ -21,7 +21,7 @@ const CommandPalette = defineAsyncComponent(() => import("./components/CommandPa
 import { installGlobalTooltip } from "./stores/tooltip";
 import { settings, initVisualSettings } from "./stores/settings";
 import { updater } from "./stores/updater";
-import { confirmChoice, toggleSettings, toggleUpdateCenter, toggleTools, togglePalette, cycleMdPreview, ui } from "./stores/ui";
+import { confirmChoice, toggleSettings, togglePalette, cycleMdPreview, ui } from "./stores/ui";
 import { registerCommands, type PaletteCommand } from "./stores/commands";
 import { t } from "./i18n";
 import {
@@ -180,11 +180,7 @@ registerCommands([
   { id: "edit.find", title: t("palette.cmd.find"), group: t("palette.groupEdit"), shortcut: `${MOD}F`, keywords: "find search replace", separatorBefore: true, run: () => openFindWindow() },
   { id: "edit.replace", title: t("palette.cmd.replace"), group: t("palette.groupEdit"), keywords: "replace 替换", run: () => openReplaceWindow() },
   { id: "edit.formatJson", title: t("palette.cmd.formatJson"), group: t("palette.groupEdit"), shortcut: "⇧⌥F", keywords: "format json pretty", separatorBefore: true, run: () => formatDocument() },
-  { id: "view.settings", title: t("palette.cmd.settings"), group: t("palette.groupView"), shortcut: `${MOD},`, keywords: "settings preferences", run: () => toggleSettings() },
-  { id: "view.mdPreview", title: t("palette.cmd.mdPreview"), group: t("palette.groupView"), shortcut: "⇧⌘V", keywords: "markdown preview 预览", run: () => cycleMdPreview() },
-  { id: "view.tools", title: t("palette.cmd.tools"), group: t("palette.groupView"), keywords: "tools", run: () => toggleTools(true) },
-  { id: "view.updates", title: t("palette.cmd.updates"), group: t("palette.groupView"), keywords: "update check version", run: () => toggleUpdateCenter(true) },
-  { id: "view.zoomIn", title: t("palette.cmd.zoomIn"), group: t("palette.groupView"), shortcut: `${MOD}+`, keywords: "zoom in 放大", separatorBefore: true, run: () => zoomIn() },
+  { id: "view.zoomIn", title: t("palette.cmd.zoomIn"), group: t("palette.groupView"), shortcut: isMac ? "⌘=" : "Ctrl+=", keywords: "zoom in 放大", run: () => zoomIn() },
   { id: "view.zoomOut", title: t("palette.cmd.zoomOut"), group: t("palette.groupView"), shortcut: `${MOD}-`, keywords: "zoom out 缩小", run: () => zoomOut() },
   { id: "view.wordWrap", title: t("palette.cmd.wordWrap"), group: t("palette.groupView"), keywords: "word wrap 自动换行", checked: () => settings.wordWrap, run: () => { settings.wordWrap = !settings.wordWrap; } },
   { id: "view.indentGuides", title: t("palette.cmd.indentGuides"), group: t("palette.groupView"), keywords: "indent guides 缩进参考线", separatorBefore: true, checked: () => settings.indentGuides, run: () => { settings.indentGuides = !settings.indentGuides; } },
