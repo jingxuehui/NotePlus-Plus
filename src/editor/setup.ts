@@ -43,6 +43,7 @@ import { lintKeymap } from "@codemirror/lint";
 import type { CursorInfo } from "@/types";
 import { darkTheme, lightTheme } from "./themes";
 import { matchHighlight } from "./matchHighlight";
+import { indentGuides } from "./indentGuides";
 import type { ThemeMode } from "@/stores/settings";
 import { loadLanguageFor, loadLanguageByKey } from "./language";
 
@@ -50,11 +51,13 @@ export interface EditorHooks {
   getTheme: () => ThemeMode;
   getFontSize: () => number;
   getWordWrap: () => boolean;
+  getIndentGuides: () => boolean;
   onDocChanged: () => void;
   onCursor: (info: CursorInfo) => void;
 }
 
 const wrapComp = new Compartment();
+const guidesComp = new Compartment();
 const appearanceComp = new Compartment();
 const languageComp = new Compartment();
 
@@ -121,6 +124,7 @@ export function buildExtensions(hooks: EditorHooks): Extension[] {
       }
     }),
     wrapComp.of(hooks.getWordWrap() ? EditorView.lineWrapping : []),
+    guidesComp.of(hooks.getIndentGuides() ? indentGuides : []),
     appearanceComp.of([
       hooks.getTheme() === "dark" ? darkTheme() : lightTheme(),
       EditorView.theme({ "&": { fontSize: `${hooks.getFontSize()}px` } }),
@@ -133,6 +137,7 @@ export function reconfigureAppearance(view: EditorView, hooks: EditorHooks) {
   view.dispatch({
     effects: [
       wrapComp.reconfigure(hooks.getWordWrap() ? EditorView.lineWrapping : []),
+      guidesComp.reconfigure(hooks.getIndentGuides() ? indentGuides : []),
       appearanceComp.reconfigure([
         hooks.getTheme() === "dark" ? darkTheme() : lightTheme(),
         EditorView.theme({ "&": { fontSize: `${hooks.getFontSize()}px` } }),

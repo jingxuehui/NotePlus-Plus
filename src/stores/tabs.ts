@@ -104,6 +104,7 @@ export const editorHooks = {
   getTheme: () => settings.theme,
   getFontSize: () => settings.fontSize,
   getWordWrap: () => settings.wordWrap,
+  getIndentGuides: () => settings.indentGuides,
   onDocChanged: () => {
     const tab = activeTab.value;
     if (tab) {

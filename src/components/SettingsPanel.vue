@@ -140,6 +140,7 @@ const toolbarGroupDefs: { title: string; items: ToolbarItem[] }[] = [
       { key: "sidebar", label: "tb.sidebar" },
       { key: "fileMenu", label: "tb.fileMenu" },
       { key: "editMenu", label: "tb.editMenu" },
+      { key: "viewMenu", label: "tb.viewMenu" },
     ],
   },
   {
@@ -625,6 +626,13 @@ onBeforeUnmount(() => {
                       @click="draft.wordWrap = !draft.wordWrap"><span class="knob"></span></button>
                   </div>
                 </div>
+                <div class="field" v-show="matches('显示缩进参考线', '缩进', '参考线')">
+                  <label class="field-label">{{ t("set.indentGuides") }}</label>
+                  <div class="field-switch">
+                    <button class="switch" :class="{ on: draft.indentGuides }" role="switch" :aria-checked="draft.indentGuides"
+                      @click="draft.indentGuides = !draft.indentGuides"><span class="knob"></span></button>
+                  </div>
+                </div>
                 <div class="field" v-show="matches('显示侧边栏', '侧边栏')">
                   <label class="field-label">{{ t("set.showSidebar") }}</label>
                   <div class="field-switch">
@@ -635,8 +643,8 @@ onBeforeUnmount(() => {
               </div>
 
               <!-- 工具栏显示项 -->
-              <div class="section-divider" v-show="matches('工具栏', '标题栏', '菜单栏', '文件', '编辑', '更多菜单', '右侧工具栏', '状态栏', '系统入口')"></div>
-              <div class="toolbar-settings" v-show="matches('工具栏', '标题栏', '菜单栏', '文件', '编辑', '更多菜单', '右侧工具栏', '状态栏', '系统入口')">
+              <div class="section-divider" v-show="matches('工具栏', '标题栏', '菜单栏', '文件', '编辑', '视图', '更多菜单', '右侧工具栏', '状态栏', '系统入口')"></div>
+              <div class="toolbar-settings" v-show="matches('工具栏', '标题栏', '菜单栏', '文件', '编辑', '视图', '更多菜单', '右侧工具栏', '状态栏', '系统入口')">
                 <div class="toolbar-desc">{{ t("set.toolbarDesc") }}</div>
                 <div class="toolbar-grid">
                   <div class="toolbar-group" v-for="(group, gi) in toolbarGroups" :key="group.title">

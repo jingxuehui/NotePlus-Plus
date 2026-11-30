@@ -51,7 +51,7 @@ async function onUpdateClick() {
 }
 
 // ---------- 标题栏菜单：文件 / 编辑 / 更多 ----------
-type HeaderMenu = "file" | "edit" | "more";
+type HeaderMenu = "file" | "edit" | "view" | "more";
 const openMenu = ref<HeaderMenu | null>(null);
 const menuPos = ref({ x: 0, y: 0 });
 
@@ -60,6 +60,22 @@ function menuCommands(prefix: string): PaletteCommand[] {
 }
 const fileCommands = menuCommands("file.");
 const editCommands = menuCommands("edit.");
+const viewCommands = menuCommands("view.");
+
+function currentCommands(): PaletteCommand[] {
+  if (openMenu.value === "file") return fileCommands;
+  if (openMenu.value === "edit") return editCommands;
+  return viewCommands;
+}
+
+const menuRows = computed(() => {
+  const rows: Array<{ id: string; cmd?: PaletteCommand; separator?: boolean }> = [];
+  for (const cmd of currentCommands()) {
+    if (cmd.separatorBefore) rows.push({ id: `${cmd.id}-sep`, separator: true });
+    rows.push({ id: cmd.id, cmd });
+  }
+  return rows;
+});
 
 function toggleMenu(kind: HeaderMenu, e: MouseEvent) {
   if (openMenu.value === kind) { openMenu.value = null; return; }
@@ -129,6 +145,19 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onMenuDocClick))
           <path d="M11.2 2.4l2.4 2.4-8 8-3.2.8.8-3.2 8-8z" /><path d="M9.8 3.8l2.4 2.4" />
         </svg>
         <span>{{ t("palette.groupEdit") }}</span>
+      </span>
+      <span
+        v-if="settings.toolbar.viewMenu"
+        class="menu-trigger menu-text"
+        :class="{ active: openMenu === 'view' }"
+        :title="t('palette.groupView')"
+        @click="toggleMenu('view', $event)"
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4-6.5-4-6.5-4z" />
+          <circle cx="8" cy="8" r="1.8" />
+        </svg>
+        <span>{{ t("palette.groupView") }}</span>
       </span>
       <span
         v-if="settings.toolbar.moreMenu"
@@ -234,16 +263,17 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onMenuDocClick))
 
   <Teleport to="body">
     <div v-if="openMenu" class="header-menu" :style="{ left: menuPos.x + 'px', top: menuPos.y + 'px' }">
-      <template v-if="openMenu === 'file' || openMenu === 'edit'">
-        <button
-          v-for="cmd in openMenu === 'file' ? fileCommands : editCommands"
-          :key="cmd.id"
-          class="menu-item"
-          @click="runMenuCommand(cmd)"
-        >
-          <span>{{ cmd.title }}</span>
-          <span v-if="cmd.shortcut" class="menu-shortcut">{{ cmd.shortcut }}</span>
-        </button>
+      <template v-if="openMenu === 'file' || openMenu === 'edit' || openMenu === 'view'">
+        <template v-for="row in menuRows" :key="row.id">
+          <div>
+            <div v-if="row.separator" class="menu-separator"></div>
+            <button v-else-if="row.cmd" class="menu-item" @click="runMenuCommand(row.cmd)">
+              <span class="menu-check">{{ row.cmd.checked?.() ? "✓" : "" }}</span>
+              <span>{{ row.cmd.title }}</span>
+              <span v-if="row.cmd.shortcut" class="menu-shortcut">{{ row.cmd.shortcut }}</span>
+            </button>
+          </div>
+        </template>
       </template>
       <template v-else>
         <button v-if="settings.toolbar.tools" class="menu-item" @click="openTools">
@@ -450,8 +480,8 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onMenuDocClick))
 .menu-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 8px;
   width: 100%;
   height: 30px;
   padding: 0 10px;
@@ -462,6 +492,18 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onMenuDocClick))
   font-size: 12px;
   text-align: left;
   cursor: pointer;
+}
+.menu-check {
+  width: 12px;
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: 12px;
+}
+.menu-separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+  opacity: 0.6;
 }
 .menu-item svg { color: var(--muted); }
 .menu-item:hover { background: var(--hover); }

@@ -264,6 +264,7 @@ export function clearHighlights() {
 
 // ---- 兼容旧调用入口（App.vue / 工具栏 / 右键菜单无需改动） ----
 export const openFindWindow = () => openFindPanel(false);
+export const openReplaceWindow = () => openFindPanel(true);
 export const findNextMatch = () => nextMatch();
 export const findPrevMatch = () => prevMatch();
 export const initFindBridge = () => undefined;

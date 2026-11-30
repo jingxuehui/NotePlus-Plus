@@ -45,10 +45,19 @@ import { initSessionAutosave, restoreSession } from "./stores/session";
 import { zoomIn, zoomOut, zoomReset } from "./stores/settings";
 import {
   openFindWindow,
+  openReplaceWindow,
   initFindBridge,
   findNextMatch,
   findPrevMatch,
 } from "./find/bridge";
+import {
+  editorUndo,
+  editorRedo,
+  editorCut,
+  editorCopy,
+  editorPaste,
+} from "./editor/actions";
+import { printDocument } from "./editor/print";
 import { formatDocument } from "./editor/format";
 import { isMac, isWindows } from "./utils/platform";
 
@@ -154,6 +163,7 @@ async function closeFolder() {
 }
 
 // ---------- 命令面板：注册可用操作 ----------
+const MOD = isMac ? "⌘" : "Ctrl+";
 registerCommands([
   { id: "file.new", title: t("palette.cmd.newFile"), group: t("palette.groupFile"), shortcut: "⌘N", keywords: "new untitled", run: () => newTab() },
   { id: "file.open", title: t("palette.cmd.openFile"), group: t("palette.groupFile"), shortcut: "⌘O", keywords: "open file", run: () => openWithDialog() },
@@ -161,12 +171,23 @@ registerCommands([
   { id: "file.save", title: t("palette.cmd.save"), group: t("palette.groupFile"), shortcut: "⌘S", keywords: "save", run: () => { if (activeTab.value) saveTab(activeTab.value); } },
   { id: "file.saveAs", title: t("palette.cmd.saveAs"), group: t("palette.groupFile"), shortcut: "⇧⌘S", keywords: "save as", run: () => { if (activeTab.value) saveTabAs(activeTab.value); } },
   { id: "file.saveAll", title: t("palette.cmd.saveAll"), group: t("palette.groupFile"), shortcut: "⌥⌘S", keywords: "save all", run: () => saveAll() },
-  { id: "edit.find", title: t("palette.cmd.find"), group: t("palette.groupEdit"), shortcut: "⌘F", keywords: "find search replace", run: () => openFindWindow() },
-  { id: "edit.formatJson", title: t("palette.cmd.formatJson"), group: t("palette.groupEdit"), shortcut: "⇧⌥F", keywords: "format json pretty", run: () => formatDocument() },
-  { id: "view.settings", title: t("palette.cmd.settings"), group: t("palette.groupView"), shortcut: "⌘,", keywords: "settings preferences", run: () => toggleSettings() },
+  { id: "file.print", title: t("palette.cmd.print"), group: t("palette.groupFile"), shortcut: `${MOD}P`, keywords: "print 打印", separatorBefore: true, run: () => printDocument() },
+  { id: "edit.undo", title: t("palette.cmd.undo"), group: t("palette.groupEdit"), shortcut: `${MOD}Z`, keywords: "undo", run: () => editorUndo() },
+  { id: "edit.redo", title: t("palette.cmd.redo"), group: t("palette.groupEdit"), shortcut: isMac ? "⇧⌘Z" : "Ctrl+Shift+Z", keywords: "redo", run: () => editorRedo() },
+  { id: "edit.cut", title: t("palette.cmd.cut"), group: t("palette.groupEdit"), shortcut: `${MOD}X`, keywords: "cut", separatorBefore: true, run: () => { void editorCut(); } },
+  { id: "edit.copy", title: t("palette.cmd.copy"), group: t("palette.groupEdit"), shortcut: `${MOD}C`, keywords: "copy", run: () => { void editorCopy(); } },
+  { id: "edit.paste", title: t("palette.cmd.paste"), group: t("palette.groupEdit"), shortcut: `${MOD}V`, keywords: "paste", run: () => { void editorPaste(); } },
+  { id: "edit.find", title: t("palette.cmd.find"), group: t("palette.groupEdit"), shortcut: `${MOD}F`, keywords: "find search replace", separatorBefore: true, run: () => openFindWindow() },
+  { id: "edit.replace", title: t("palette.cmd.replace"), group: t("palette.groupEdit"), keywords: "replace 替换", run: () => openReplaceWindow() },
+  { id: "edit.formatJson", title: t("palette.cmd.formatJson"), group: t("palette.groupEdit"), shortcut: "⇧⌥F", keywords: "format json pretty", separatorBefore: true, run: () => formatDocument() },
+  { id: "view.settings", title: t("palette.cmd.settings"), group: t("palette.groupView"), shortcut: `${MOD},`, keywords: "settings preferences", run: () => toggleSettings() },
   { id: "view.mdPreview", title: t("palette.cmd.mdPreview"), group: t("palette.groupView"), shortcut: "⇧⌘V", keywords: "markdown preview 预览", run: () => cycleMdPreview() },
   { id: "view.tools", title: t("palette.cmd.tools"), group: t("palette.groupView"), keywords: "tools", run: () => toggleTools(true) },
   { id: "view.updates", title: t("palette.cmd.updates"), group: t("palette.groupView"), keywords: "update check version", run: () => toggleUpdateCenter(true) },
+  { id: "view.zoomIn", title: t("palette.cmd.zoomIn"), group: t("palette.groupView"), shortcut: `${MOD}+`, keywords: "zoom in 放大", separatorBefore: true, run: () => zoomIn() },
+  { id: "view.zoomOut", title: t("palette.cmd.zoomOut"), group: t("palette.groupView"), shortcut: `${MOD}-`, keywords: "zoom out 缩小", run: () => zoomOut() },
+  { id: "view.wordWrap", title: t("palette.cmd.wordWrap"), group: t("palette.groupView"), keywords: "word wrap 自动换行", checked: () => settings.wordWrap, run: () => { settings.wordWrap = !settings.wordWrap; } },
+  { id: "view.indentGuides", title: t("palette.cmd.indentGuides"), group: t("palette.groupView"), keywords: "indent guides 缩进参考线", separatorBefore: true, checked: () => settings.indentGuides, run: () => { settings.indentGuides = !settings.indentGuides; } },
   { id: "palette.commands", title: t("palette.cmd.commandPalette"), group: t("palette.groupView"), shortcut: "⇧⌘P", keywords: "command palette", run: () => togglePalette(true) },
 ] as PaletteCommand[]);
 
@@ -200,6 +221,9 @@ function onKeydown(e: KeyboardEvent) {
   } else if (mod && !e.shiftKey && !e.altKey && key === "o") {
     e.preventDefault();
     openWithDialog();
+  } else if (mod && !e.shiftKey && !e.altKey && key === "p") {
+    e.preventDefault();
+    printDocument();
   } else if (mod && e.shiftKey && !e.altKey && key === "o") {
     e.preventDefault();
     openFolder();
@@ -217,7 +241,7 @@ function onKeydown(e: KeyboardEvent) {
     if (e.shiftKey) findPrevMatch();
     else findNextMatch();
   } else if (e.shiftKey && e.altKey && !mod && e.code === "KeyF") {
-    // ⇧⌥F：格式化 JSON
+    // ⇧⌥F：格式化
     e.preventDefault();
     formatDocument();
   } else if (mod && (key === "=" || key === "+")) {

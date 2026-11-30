@@ -217,6 +217,38 @@ body.theme-light.layout-modern .right-col {
   background: var(--panel-solid);
 }
 
+/* 缩进参考线：颜色跟随当前主题 */
+:root {
+  --indent-guide: #7d90ab73;
+}
+body.theme-light {
+  --indent-guide: #8ea5c2a6;
+}
+.cm-line.cm-indent-line {
+  position: relative;
+}
+.cm-line.cm-indent-line::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--indent-columns, 0) * 4ch);
+  background-image: linear-gradient(to right, var(--indent-guide) 1px, transparent 1px);
+  background-size: 4ch 100%;
+  pointer-events: none;
+}
+
+/* 打印：只输出当前文档纯文本 */
+#noteplus-print-area { display: none; }
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; }
+  body > *:not(#noteplus-print-area) { display: none !important; }
+  #noteplus-print-area { display: block !important; color: #000; padding: 0; margin: 0; }
+  .print-title { font-size: 14pt; font-weight: 600; margin-bottom: 12pt; }
+  .print-body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10pt; white-space: pre-wrap; word-break: break-word; }
+}
+
 /* CodeMirror 内容允许选择 */
 .cm-content,
 .cm-content * {

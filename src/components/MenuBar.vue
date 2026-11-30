@@ -1,8 +1,20 @@
 <script setup lang="ts">
-import { settings } from "@/stores/settings";
+import { settings, zoomIn, zoomOut } from "@/stores/settings";
 import { activeTab } from "@/stores/tabs";
 import { t } from "@/i18n";
 import { formatDocument } from "@/editor/format";
+import { printDocument } from "@/editor/print";
+import {
+  editorUndo,
+  editorRedo,
+  editorCut,
+  editorCopy,
+  editorPaste,
+} from "@/editor/actions";
+import { openFindWindow, openReplaceWindow } from "@/find/bridge";
+
+function toggleWordWrap() { settings.wordWrap = !settings.wordWrap; }
+function toggleIndentGuides() { settings.indentGuides = !settings.indentGuides; }
 
 const emit = defineEmits<{
   new: [];
@@ -92,6 +104,153 @@ function orderOf(key: string): number {
         <line x1="8" y1="5.4" x2="8" y2="10.6" stroke-dasharray="1 1.6" />
       </svg>
     </span>
+
+    <span
+      class="icon-btn sep-before"
+      :class="{ disabled: !activeTab }"
+      :style="{ order: orderOf('print') }"
+      :title="t('palette.cmd.print')"
+      role="menuitem"
+      @click="activeTab && printDocument()"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 5.5v-3h7v3" /><rect x="2.5" y="5.5" width="11" height="5" rx="1" />
+        <path d="M4.5 9h7v4.5h-7z" /><path d="M11 8h.01" />
+      </svg>
+    </span>
+    <span
+      class="icon-btn"
+      :class="{ disabled: !activeTab }"
+      :style="{ order: orderOf('undo') }"
+      :title="t('palette.cmd.undo')"
+      role="menuitem"
+      @click="activeTab && editorUndo()"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 6h6a3.5 3.5 0 0 1 0 7H6" /><path d="m5.5 3.5-2.5 2.5 2.5 2.5" />
+      </svg>
+    </span>
+    <span
+      class="icon-btn"
+      :class="{ disabled: !activeTab }"
+      :style="{ order: orderOf('redo') }"
+      :title="t('palette.cmd.redo')"
+      role="menuitem"
+      @click="activeTab && editorRedo()"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 6H7a3.5 3.5 0 0 0 0 7h3" /><path d="m10.5 3.5 2.5 2.5-2.5 2.5" />
+      </svg>
+    </span>
+    <span
+      class="icon-btn sep-before"
+      :class="{ disabled: !activeTab }"
+      :style="{ order: orderOf('cut') }"
+      :title="t('palette.cmd.cut')"
+      role="menuitem"
+      @click="activeTab && editorCut()"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="4" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" />
+        <path d="M5.2 10.7 12 2.5M10.8 10.7 4 2.5" />
+      </svg>
+    </span>
+    <span
+      class="icon-btn"
+      :class="{ disabled: !activeTab }"
+      :style="{ order: orderOf('copy') }"
+      :title="t('palette.cmd.copy')"
+      role="menuitem"
+      @click="activeTab && editorCopy()"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5.5" y="4.5" width="8" height="9" rx="1" />
+        <path d="M10.5 4.5V3a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h1.5" />
+      </svg>
+    </span>
+    <span
+      class="icon-btn"
+      :class="{ disabled: !activeTab }"
+      :style="{ order: orderOf('paste') }"
+      :title="t('palette.cmd.paste')"
+      role="menuitem"
+      @click="activeTab && editorPaste()"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="4.5" width="9" height="9" rx="1" />
+        <path d="M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5" /><path d="M6 8h4M6 10.5h4" />
+      </svg>
+    </span>
+    <span
+      class="icon-btn sep-before"
+      :class="{ disabled: !activeTab }"
+      :style="{ order: orderOf('find') }"
+      :title="t('palette.cmd.find')"
+      role="menuitem"
+      @click="activeTab && openFindWindow()"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="7" cy="7" r="4" /><path d="m10 10 3.5 3.5" />
+      </svg>
+    </span>
+    <span
+      class="icon-btn"
+      :class="{ disabled: !activeTab }"
+      :style="{ order: orderOf('replace') }"
+      :title="t('palette.cmd.replace')"
+      role="menuitem"
+      @click="activeTab && openReplaceWindow()"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 5.5h7M7 3.5l2.5 2L7 7.5" /><path d="M13.5 10.5h-7M9 8.5l-2.5 2 2.5 2" />
+      </svg>
+    </span>
+    <span
+      class="icon-btn sep-before"
+      :style="{ order: orderOf('zoomIn') }"
+      :title="t('palette.cmd.zoomIn')"
+      role="menuitem"
+      @click="zoomIn"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="7" cy="7" r="4" /><path d="m10 10 3.5 3.5M7 5v4M5 7h4" />
+      </svg>
+    </span>
+    <span
+      class="icon-btn"
+      :style="{ order: orderOf('zoomOut') }"
+      :title="t('palette.cmd.zoomOut')"
+      role="menuitem"
+      @click="zoomOut"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="7" cy="7" r="4" /><path d="m10 10 3.5 3.5M5 7h4" />
+      </svg>
+    </span>
+    <span
+      class="icon-btn"
+      :class="{ active: settings.wordWrap }"
+      :style="{ order: orderOf('wordWrap') }"
+      :title="t('palette.cmd.wordWrap')"
+      role="menuitem"
+      @click="toggleWordWrap"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 4h11M2.5 8h8.5a2 2 0 0 1 0 4H8" /><path d="m10 10-2 2 2 2" /><path d="M2.5 14h4" />
+      </svg>
+    </span>
+    <span
+      class="icon-btn"
+      :class="{ active: settings.indentGuides }"
+      :style="{ order: orderOf('indentGuides') }"
+      :title="t('palette.cmd.indentGuides')"
+      role="menuitem"
+      @click="toggleIndentGuides"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 2.5v11M6.5 2.5v11M10 2.5v11" /><path d="M11.5 5H14M11.5 8H14M11.5 11H14" />
+      </svg>
+    </span>
   </div>
 </template>
 
@@ -103,11 +262,15 @@ function orderOf(key: string): number {
   flex-shrink: 0;
   height: 32px;
   padding: 0 6px 0 8px;
+  /* 按钮较多时允许横向滚动，避免窄窗口下把编辑区挤没 */
+  overflow-x: auto;
+  scrollbar-width: none;
   /* 与标题栏/标签栏同一层 chrome 底色 */
   background: var(--chrome);
   border-bottom: 1px solid var(--border);
   user-select: none;
 }
+.menu-bar::-webkit-scrollbar { display: none; }
 .icon-btn.disabled {
   opacity: 0.35;
   pointer-events: none;

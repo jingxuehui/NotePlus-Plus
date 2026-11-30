@@ -38,6 +38,7 @@ export interface ToolbarVisibility {
   fileMenu: boolean;
   /** 标题栏「编辑」菜单入口 */
   editMenu: boolean;
+  viewMenu: boolean;
   newFile: boolean;
   openFile: boolean;
   openFolder: boolean;
@@ -62,6 +63,7 @@ export interface Settings {
   themeChoice: ThemeChoice; // 用户在设置里的选择
   fontSize: number;
   wordWrap: boolean;
+  indentGuides: boolean;
   sidebarVisible: boolean;
   language: string;
   accent: AccentName;
@@ -103,6 +105,7 @@ export const DEFAULT_SETTINGS: Settings = {
   themeChoice: "dark",
   fontSize: 14,
   wordWrap: false,
+  indentGuides: false,
   sidebarVisible: true,
   language: "zh-CN",
   accent: "cobalt",
@@ -121,6 +124,7 @@ export const DEFAULT_SETTINGS: Settings = {
     sidebar: true,
     fileMenu: true,
     editMenu: true,
+    viewMenu: true,
     newFile: true,
     openFile: true,
     openFolder: true,
@@ -147,9 +151,10 @@ export const DEFAULT_SETTINGS: Settings = {
     closeAll: true,
   },
   toolbarOrder: [
-    "sidebar", "fileMenu", "editMenu", "newFile", "openFile", "openFolder",
+    "sidebar", "fileMenu", "editMenu", "viewMenu", "newFile", "openFile", "openFolder",
     "save", "saveAs", "saveAll",
-    "format", "moreMenu",
+    "format", "print", "undo", "redo", "cut", "copy", "paste", "find", "replace",
+    "zoomIn", "zoomOut", "wordWrap", "indentGuides", "moreMenu",
     "updateButton", "github", "gitee", "themeToggle", "shortcutHint", "systemSettings",
   ],
   tabMenuOrder: ["rename", "pin", "reveal", "close", "closeOthers", "closeAll"],

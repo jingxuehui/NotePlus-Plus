@@ -144,7 +144,7 @@ watch(mdMode, (mode) => {
 
 // 主题 / 字号 / 换行设置变化时重新配置外观
 watch(
-  () => [settings.theme, settings.fontSize, settings.wordWrap] as const,
+  () => [settings.theme, settings.fontSize, settings.wordWrap, settings.indentGuides] as const,
   () => {
     if (view) reconfigureAppearance(view, editorHooks);
   }

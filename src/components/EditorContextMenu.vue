@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { EditorSelection } from "@codemirror/state";
-import { undo as cmUndo, redo as cmRedo } from "@codemirror/commands";
-import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { t } from "@/i18n";
 import { isMac } from "@/utils/platform";
-import { viewRef } from "@/editor/view";
+import {
+  editorUndo,
+  editorRedo,
+  editorCut,
+  editorCopy,
+  editorPaste,
+  editorSelectAll,
+} from "@/editor/actions";
 import { openFindWindow } from "@/find/bridge";
 
 /**
@@ -44,40 +48,15 @@ const GROUPS: Item[][] = [
 
 async function run(action: Item["action"]) {
   emit("close");
-  const view = viewRef.current;
-  if (!view) return;
-  const sel = view.state.selection.main;
   switch (action) {
-    case "undo":
-      cmUndo(view);
-      break;
-    case "redo":
-      cmRedo(view);
-      break;
-    case "cut":
-      if (!sel.empty) {
-        await writeText(view.state.sliceDoc(sel.from, sel.to));
-        view.dispatch({ changes: { from: sel.from, to: sel.to, insert: "" } });
-      }
-      break;
-    case "copy":
-      if (!sel.empty) await writeText(view.state.sliceDoc(sel.from, sel.to));
-      break;
-    case "paste": {
-      const text = await readText();
-      view.dispatch({
-        changes: { from: sel.from, to: sel.to, insert: text },
-      });
-      break;
-    }
-    case "select-all":
-      view.dispatch({ selection: { anchor: 0, head: view.state.doc.length } });
-      break;
-    case "find":
-      openFindWindow();
-      return; // 查找窗口会自行聚焦，不抢占编辑器焦点
+    case "undo": editorUndo(); break;
+    case "redo": editorRedo(); break;
+    case "cut": await editorCut(); break;
+    case "copy": await editorCopy(); break;
+    case "paste": await editorPaste(); break;
+    case "select-all": editorSelectAll(); break;
+    case "find": openFindWindow(); break;
   }
-  view.focus();
 }
 
 function onKeydown(e: KeyboardEvent) {
