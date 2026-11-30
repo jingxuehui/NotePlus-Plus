@@ -76,17 +76,17 @@
 }
 
 body.theme-light {
-  --bg: #e4ecf7b3;
-  --panel: #ffffffa6;
-  --panel-2: #e8f0fa99;
-  --hover: #d8e5f68c;
+  --bg: #e4ecf7e6;
+  --panel: #fffffff2;
+  --panel-2: #e8f0fae8;
+  --hover: #d8e5f6d9;
   --border: #c8d4e5;
   --text: #202b3a;
   --muted: #606f82;
   --sidebar: #e8eff8;
   --chrome: #e4ecf7;
   --sidebar-solid: #e8eff8;
-  --panel-solid: #ffffffe6;
+  --panel-solid: #ffffff;
   --glass-wash: radial-gradient(130% 110% at 6% -12%, #b7cae766 0%, transparent 62%),
     radial-gradient(120% 100% at 100% 112%, #b7cae740 0%, transparent 60%);
   --accent: #0b6cb5;
@@ -198,6 +198,23 @@ body.layout-modern .status-bar {
   margin: 0 8px 8px;
   border: 1px solid var(--border);
   border-radius: var(--ui-radius);
+}
+
+/* 浅色主题：框架层用实色垫底，深色壁纸不会透过磨砂层把界面压灰 */
+body.theme-light .bg-app {
+  background-color: var(--panel-solid);
+}
+body.theme-light .editor-stage {
+  background: var(--editor-bg);
+}
+body.theme-light.layout-modern .main-row {
+  background: var(--panel-solid);
+}
+body.theme-light.layout-modern .sidebar-pane {
+  background: var(--sidebar-solid);
+}
+body.theme-light.layout-modern .right-col {
+  background: var(--panel-solid);
 }
 
 /* CodeMirror 内容允许选择 */

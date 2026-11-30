@@ -4,6 +4,7 @@
     "windows": [
       {
         "title": "NotePlus+",
+        "icon": "icons/icon.ico",
         "width": 1360,
         "height": 880,
         "minWidth": 960,

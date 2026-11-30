@@ -378,17 +378,19 @@ export function applyVisual(s: Settings) {
     // 不透明的行背景会把当前行的选区颜色完全盖住
     ["--active-line", light ? `${accent.light}1f` : `${accent.dark}22`],
     // 整套表面色取自当前配色主题色板，半透明叠出磨砂
-    ["--bg", glass(p.bg, "b3")],
-    ["--panel", glass(p.panel, "a6")],
-    ["--panel-2", glass(p.panel2, "99")],
-    ["--hover", glass(p.hover, "8c")],
+    // 浅色主题提高不透明度：深色壁纸上框架层不会被压灰；深色主题维持磨砂强度
+    ["--bg", glass(p.bg, light ? "e6" : "b3")],
+    ["--panel", glass(p.panel, light ? "f2" : "a6")],
+    ["--panel-2", glass(p.panel2, light ? "e8" : "99")],
+    ["--hover", glass(p.hover, light ? "d9" : "8c")],
     ["--border", p.border],
     ["--gutter", p.gutter],
     ["--text", p.text],
     ["--muted", p.muted],
     ["--sidebar", p.sidebar],
     // 弹窗/菜单等需要高可读性的表面：接近实色的主题面板色
-    ["--panel-solid", `${p.panel}e6`],
+    // 浅色主题下实色面板完全不透明，作为框架垫底隔绝深色壁纸；深色主题保留轻微磨砂
+    ["--panel-solid", light ? p.panel : `${p.panel}e6`],
     // 顶栏/标签栏/状态栏用 chrome 色，侧栏用 sidebar 色
     ["--chrome", p.bg],
     ["--sidebar-solid", p.sidebar],

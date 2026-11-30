@@ -183,12 +183,6 @@ The Windows workflow can also be run manually with a `tag` input, e.g. `v0.1.8` 
 | State | Vue reactive stores (settings / tabs / file tree / UI / toasts) |
 | I18n | In-house `t()` dictionary, zh-CN / zh-TW / en-US with `{param}` interpolation |
 
-## Roadmap
-
-- [ ] Split editor panes (side-by-side editing)
-- [ ] File tree rename / create / delete
-- [x] Real update distribution (release notes, channels, background download & install)
-- [x] Multi-language UI (Simplified Chinese / Traditional Chinese / English)
 
 ## License
 
