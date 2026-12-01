@@ -8,6 +8,7 @@ import { join } from "node:path";
 import {
   root,
   readVersion,
+  bumpPatch,
   isPreviewVersion,
   writeVersion,
   snapshotVersionFiles,
@@ -20,9 +21,9 @@ if (isPreviewVersion(stableVersion)) {
   throw new Error(`当前 tauri.conf.json 是预览版本 ${stableVersion}，请先恢复稳定版本`);
 }
 
-// 预览版基号直接使用当前稳定版本（如 0.1.9 -> 0.1.9-beta.1），
+// 预览版基号取稳定版本 patch+1（如 0.1.9 -> 0.1.10-beta.1），不再预占当前稳定版本号；
 // 构建计数按基号记录在 ~/.noteplus-preview-state.json。
-const baseVersion = stableVersion;
+const baseVersion = bumpPatch(stableVersion);
 let state = {};
 if (existsSync(statePath)) {
   try {

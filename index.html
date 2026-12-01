@@ -39,9 +39,12 @@
         if (accent) {
           root.style.setProperty("--boot-accent", light ? accent.light : accent.dark);
         }
-        var os = /Mac/i.test(navigator.platform) ? "macOS" : "Windows";
-        var sub = document.querySelector(".boot-sub");
-        if (sub) sub.textContent = "新一代 " + os + " 编辑器";
+        // .boot-sub 在 body 中，head 脚本执行时还未解析，需等 DOMContentLoaded
+        document.addEventListener("DOMContentLoaded", function () {
+          var os = /Mac/i.test(navigator.platform) ? "macOS" : "Windows";
+          var sub = document.querySelector(".boot-sub");
+          if (sub) sub.textContent = "新一代 " + os + " 编辑器";
+        });
       })();
     </script>
     <style>
