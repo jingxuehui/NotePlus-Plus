@@ -64,8 +64,44 @@ import { isMac, isWindows } from "./utils/platform";
 // ---------- 启动画面：HTML 首屏 splash 由 main.ts 管理，会话恢复完成后淡出 ----------
 let restoreFallback: number | undefined;
 
+// ---------- 侧边栏拖拽调宽 ----------
+let sidebarResizing = false;
+let sidebarResizeStartX = 0;
+let sidebarResizeStartWidth = 0;
+let sidebarResizeFrame: number | undefined;
+
+function startSidebarResize(e: MouseEvent) {
+  sidebarResizing = true;
+  sidebarResizeStartX = e.clientX;
+  sidebarResizeStartWidth = settings.sidebarWidth;
+  document.body.style.cursor = "col-resize";
+  document.body.style.userSelect = "none";
+  document.addEventListener("mousemove", onSidebarResize);
+  document.addEventListener("mouseup", stopSidebarResize);
+}
+
+function onSidebarResize(e: MouseEvent) {
+  if (!sidebarResizing) return;
+  const width = sidebarResizeStartWidth + (e.clientX - sidebarResizeStartX);
+  if (sidebarResizeFrame !== undefined) cancelAnimationFrame(sidebarResizeFrame);
+  sidebarResizeFrame = requestAnimationFrame(() => {
+    settings.sidebarWidth = Math.min(480, Math.max(180, Math.round(width)));
+  });
+}
+
+function stopSidebarResize() {
+  if (!sidebarResizing) return;
+  sidebarResizing = false;
+  document.body.style.cursor = "";
+  document.body.style.userSelect = "";
+  document.removeEventListener("mousemove", onSidebarResize);
+  document.removeEventListener("mouseup", stopSidebarResize);
+  if (sidebarResizeFrame !== undefined) cancelAnimationFrame(sidebarResizeFrame);
+}
+
 onBeforeUnmount(() => {
   clearTimeout(restoreFallback);
+  stopSidebarResize();
 });
 
 // 主题 / 配色 / 缩放等由 settings store 统一应用
@@ -306,7 +342,10 @@ onBeforeUnmount(() => {
   <div class="h-full flex flex-col bg-app text-main">
     <TitleBar />
     <div class="flex flex-1 min-h-0 main-row">
-      <FileTree v-if="settings.sidebarVisible" @close-folder="closeFolder" />
+      <template v-if="settings.sidebarVisible">
+        <FileTree @close-folder="closeFolder" />
+        <div class="sidebar-resizer" @mousedown.prevent="startSidebarResize"></div>
+      </template>
       <div class="flex-1 flex flex-col min-w-0 min-h-0 right-col">
         <!-- 独立菜单栏：位于标题栏与标签栏之间；侧边栏/更多按钮仍在标题栏原位 -->
         <MenuBar
@@ -339,4 +378,26 @@ onBeforeUnmount(() => {
     <CommandPalette v-if="ui.showPalette" />
   </div>
 </template>
+
+<style scoped>
+.sidebar-resizer {
+  position: relative;
+  width: 3px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: transparent;
+  z-index: 1;
+}
+.sidebar-resizer::after {
+  content: "";
+  position: absolute;
+  inset: 0 1px 0 0;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+.sidebar-resizer:hover::after {
+  background: var(--accent);
+  opacity: 0.55;
+}
+</style>
 

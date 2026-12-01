@@ -184,7 +184,7 @@ body.mono-ui {
    modern：侧边栏 / 编辑区 / 状态栏成为带间隙的独立圆角窗格 */
 body.layout-modern .main-row {
   padding: 8px;
-  gap: 8px;
+  gap: 3px;
 }
 body.layout-modern .sidebar-pane {
   border: 1px solid var(--border);

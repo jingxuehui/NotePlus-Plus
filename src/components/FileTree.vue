@@ -20,6 +20,7 @@ import {
 } from "@/stores/tabs";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { confirmChoice } from "@/stores/ui";
+import { settings } from "@/stores/settings";
 import { notify } from "@/stores/toast";
 import { t } from "@/i18n";
 import { dirName, normalizePath } from "@/utils/path";
@@ -293,7 +294,10 @@ function rootTint(path: string): string {
 </script>
 
 <template>
-  <div class="sidebar-pane w-60 flex flex-col border-r border-line shrink-0 min-h-0">
+  <div
+    class="sidebar-pane flex flex-col shrink-0 min-h-0"
+    :style="{ width: settings.sidebarWidth + 'px' }"
+  >
     <div class="flex items-center h-9 px-3 gap-1 border-b border-line shrink-0">
       <template v-if="searchOpen">
         <div class="tree-search-box flex-1 min-w-0">

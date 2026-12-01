@@ -65,6 +65,8 @@ export interface Settings {
   wordWrap: boolean;
   indentGuides: boolean;
   sidebarVisible: boolean;
+  /** 侧边栏宽度（px），可由分隔条拖拽调整 */
+  sidebarWidth: number;
   language: string;
   accent: AccentName;
   zoom: number;
@@ -97,6 +99,8 @@ const SUPPORTED_LANGUAGES = ["en-US", "zh-CN", "zh-TW"];
 
 function normalizeLoaded(s: Settings): Settings {
   if (!SUPPORTED_LANGUAGES.includes(s.language)) s.language = DEFAULT_SETTINGS.language;
+  if (!Number.isFinite(s.sidebarWidth)) s.sidebarWidth = DEFAULT_SETTINGS.sidebarWidth;
+  s.sidebarWidth = Math.min(480, Math.max(180, Math.round(s.sidebarWidth)));
   return s;
 }
 
@@ -107,6 +111,7 @@ export const DEFAULT_SETTINGS: Settings = {
   wordWrap: false,
   indentGuides: false,
   sidebarVisible: true,
+  sidebarWidth: 240,
   language: "zh-CN",
   accent: "cobalt",
   zoom: 100,
