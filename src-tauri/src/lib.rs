@@ -309,9 +309,6 @@ fn detect_eol(content: &str) -> String {
 fn read_text_file(path: String) -> Result<TextFileInfo, String> {
     let bytes = fs::read(&path).map_err(|e| format!("无法读取文件 {path}: {e}"))?;
     let size = bytes.len() as u64;
-    if size > 20 * 1024 * 1024 {
-        return Err(format!("文件过大（{} MB），NotePlus+ 暂不支持编辑超过 20MB 的文件", size / 1024 / 1024));
-    }
     // 无 BOM 且开头含 NUL 字节视为二进制文件，按文本解码只会得到乱码，保存还会破坏原文件
     if !has_bom(&bytes).0 && bytes.iter().take(8192).any(|&b| b == 0) {
         return Err(format!("「{path}」是二进制文件，NotePlus+ 无法以文本方式打开"));
