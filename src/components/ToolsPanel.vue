@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { EditorView, keymap, lineNumbers, highlightActiveLine } from "@codemirror/view";
-import { EditorState, Compartment } from "@codemirror/state";
+import { EditorView, keymap, lineNumbers, highlightActiveLine, Decoration } from "@codemirror/view";
+import { EditorState, Compartment, StateEffect, StateField, Range } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { bracketMatching, foldGutter, indentOnInput, indentUnit } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
@@ -31,6 +31,57 @@ let leftView: EditorView | null = null;
 let rightView: EditorView | null = null;
 const themeComp = new Compartment();
 
+/** 按当前筛选给左右编辑器写入行级差异高亮 */
+const setDiffMarks = StateEffect.define<ReturnType<typeof Decoration.set>>();
+const diffMarkField = StateField.define<ReturnType<typeof Decoration.set>>({
+  create: () => Decoration.none,
+  update(value, tr) {
+    let next = value.map(tr.changes);
+    for (const effect of tr.effects) {
+      if (effect.is(setDiffMarks)) next = effect.value;
+    }
+    return next;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+function diffDecorations(rows: DiffRow[], side: "left" | "right", view: EditorView) {
+  const marks: Range<Decoration>[] = [];
+  const maxLine = view.state.doc.lines;
+  for (const row of rows) {
+    if (row.type === "same") continue;
+    if (side === "left" && row.type === "added") continue;
+    if (side === "right" && row.type === "removed") continue;
+    const lineNo = side === "left" ? row.leftLine : row.rightLine;
+    if (!lineNo || lineNo > maxLine) continue;
+    const cls = row.type === "changed" ? "cm-diff-changed"
+      : row.type === "removed" ? "cm-diff-removed" : "cm-diff-added";
+    marks.push(Decoration.line({ class: cls }).range(view.state.doc.line(lineNo).from));
+  }
+  return Decoration.set(marks, true);
+}
+
+function applyDiffHighlights() {
+  const all = diffResult.value ?? [];
+  const rows = diffFilter.value === "all" ? all : all.filter((r) => r.type === diffFilter.value);
+  for (const view of [leftView, rightView]) {
+    if (!view) continue;
+    view.dispatch({ effects: setDiffMarks.of(diffDecorations(rows, view === leftView ? "left" : "right", view)) });
+  }
+}
+
+function scrollToFirstDiff() {
+  const row = visibleDiffRows.value.find((r) => r.type !== "same");
+  if (!row) return;
+  for (const [view, lineNo] of [
+    [leftView, row.leftLine],
+    [rightView, row.rightLine],
+  ] as const) {
+    if (!view || !lineNo || lineNo > view.state.doc.lines) continue;
+    view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(lineNo).from, { y: "center" }) });
+  }
+}
+
 function jsonExtensions(onChange: (text: string) => void) {
   return [
     lineNumbers(),
@@ -43,6 +94,7 @@ function jsonExtensions(onChange: (text: string) => void) {
     closeBrackets(),
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
     json(),
+    diffMarkField,
     themeComp.of(settings.theme === "light" ? lightTheme() : darkTheme()),
     EditorView.lineWrapping,
     EditorView.theme({
@@ -52,7 +104,13 @@ function jsonExtensions(onChange: (text: string) => void) {
       ".cm-gutters": { backgroundColor: "var(--popup-bg-2)", border: "none", borderRight: "1px solid var(--border)" },
     }),
     EditorView.updateListener.of((update) => {
-      if (update.docChanged) onChange(update.state.doc.toString());
+      if (!update.docChanged) return;
+      onChange(update.state.doc.toString());
+      // 文本变化后旧 diff 已失效，清空结果与高亮
+      if (diffResult.value) {
+        diffResult.value = null;
+        applyDiffHighlights();
+      }
     }),
   ];
 }
@@ -86,6 +144,79 @@ interface DiffRow {
   type: "same" | "added" | "removed" | "changed";
   left: string;
   right: string;
+  leftLine?: number;
+  rightLine?: number;
+}
+
+/** 轻量扫描 JSON 文本，建立与 compareValues 一致的路径 → 行号映射 */
+function scanJsonLines(text: string): Map<string, number> {
+  const lines = new Map<string, number>();
+  let i = 0;
+  let line = 1;
+  const skipSpace = () => {
+    while (i < text.length) {
+      const ch = text[i];
+      if (ch === "\n") { line++; i++; }
+      else if (/\s/.test(ch)) i++;
+      else break;
+    }
+  };
+  const readString = (): string => {
+    i++; // opening quote
+    let out = "";
+    while (i < text.length) {
+      const ch = text[i++];
+      if (ch === '"') break;
+      if (ch === "\\") {
+        const esc = text[i++];
+        if (esc === "u") { i += 4; out += "?"; }
+        else out += esc === "n" ? "\n" : esc === "t" ? "\t" : esc === "r" ? "\r" : esc;
+      } else out += ch;
+    }
+    return out;
+  };
+  const scanValue = (path: string): void => {
+    skipSpace();
+    if (text[i] === "{") {
+      i++;
+      skipSpace();
+      if (text[i] === "}") { i++; return; }
+      while (i < text.length) {
+        skipSpace();
+        const key = readString();
+        skipSpace();
+        if (text[i] === ":") i++;
+        const child = `${path}${path === "$" ? "." : "."}${key}`;
+        lines.set(child, line);
+        scanValue(child);
+        skipSpace();
+        if (text[i] === ",") { i++; continue; }
+        if (text[i] === "}") { i++; break; }
+        i++;
+      }
+    } else if (text[i] === "[") {
+      i++;
+      let index = 0;
+      skipSpace();
+      if (text[i] === "]") { i++; return; }
+      while (i < text.length) {
+        const child = `${path}[${index++}]`;
+        lines.set(child, line);
+        scanValue(child);
+        skipSpace();
+        if (text[i] === ",") { i++; continue; }
+        if (text[i] === "]") { i++; break; }
+        i++;
+      }
+    } else if (text[i] === '"') {
+      readString();
+    } else {
+      while (i < text.length && !/[,\]}]/.test(text[i]) && !/\s/.test(text[i])) i++;
+    }
+  };
+  lines.set("$", 1);
+  scanValue("$");
+  return lines;
 }
 
 function display(v: unknown): string {
@@ -131,6 +262,12 @@ function runDiff() {
     const b = JSON.parse(rightJson.value);
     const rows: DiffRow[] = [];
     compareValues(a, b, "$", rows);
+    const leftLines = scanJsonLines(leftJson.value);
+    const rightLines = scanJsonLines(rightJson.value);
+    for (const row of rows) {
+      if (row.type !== "added") row.leftLine = leftLines.get(row.path) ?? 1;
+      if (row.type !== "removed") row.rightLine = rightLines.get(row.path) ?? 1;
+    }
     diffResult.value = rows;
   } catch (e) {
     diffError.value = e instanceof Error ? e.message : String(e);
@@ -173,6 +310,11 @@ const diffCounts = computed(() => {
 const visibleDiffRows = computed(() => {
   const rows = diffResult.value ?? [];
   return diffFilter.value === "all" ? rows : rows.filter((r) => r.type === diffFilter.value);
+});
+
+watch([diffResult, diffFilter], () => {
+  applyDiffHighlights();
+  if (diffResult.value && diffFilter.value !== "same") scrollToFirstDiff();
 });
 
 function loadDiffSample() {
@@ -589,4 +731,21 @@ onBeforeUnmount(() => {
 .crypto-fields { display: grid; grid-template-columns: 1fr 32px 1fr; gap: 8px; flex: 1; min-height: 220px; }
 .crypto-actions { display: flex; align-items: center; justify-content: center; }
 .crypto-footer { justify-content: flex-end; }
+</style>
+
+<!-- CodeMirror 行装饰是动态挂载的，scoped 样式无法命中 -->
+<style>
+.cm-diff-changed { background-color: var(--diff-changed-bg); }
+.cm-diff-removed { background-color: var(--diff-removed-bg); }
+.cm-diff-added { background-color: var(--diff-added-bg); }
+:root {
+  --diff-changed-bg: rgb(250 179 90 / 28%);
+  --diff-removed-bg: rgb(248 81 73 / 30%);
+  --diff-added-bg: rgb(63 185 80 / 24%);
+}
+body.theme-light {
+  --diff-changed-bg: #ffe999;
+  --diff-removed-bg: #ffc2bd;
+  --diff-added-bg: #b7f0c2;
+}
 </style>
