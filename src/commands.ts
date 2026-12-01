@@ -59,6 +59,25 @@ export function readDirTree(
   return invoke("read_dir_tree", { path, depth, showHidden });
 }
 
+/** 递归搜索文件名（不区分大小写），返回扁平结果 */
+export function searchFiles(
+  roots: string[],
+  query: string,
+  showHidden: boolean,
+  limit = 300
+): Promise<FileNode[]> {
+  return invoke("search_files", { roots, query, showHidden, limit });
+}
+
+/** 递归列出目录下的所有文件（扁平结果） */
+export function listDirFiles(
+  path: string,
+  showHidden: boolean,
+  limit = 500
+): Promise<FileNode[]> {
+  return invoke("list_dir_files", { path, showHidden, limit });
+}
+
 /** 新建空文件（路径为完整目标路径，已存在时报错） */
 export function createFile(path: string): Promise<void> {
   return invoke("create_file", { path });

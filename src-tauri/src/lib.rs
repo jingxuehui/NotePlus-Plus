@@ -447,6 +447,128 @@ fn read_dir_tree(path: String, depth: u32, show_hidden: bool) -> Result<FileNode
     read_node(Path::new(&path), depth, show_hidden).map_err(|e| format!("无法读取目录 {path}: {e}"))
 }
 
+/// 列出目录下的所有文件（递归，扁平返回），用于搜索结果展开
+#[tauri::command]
+fn list_dir_files(path: String, show_hidden: bool, limit: usize) -> Result<Vec<FileNode>, String> {
+    fn walk(dir: &Path, show_hidden: bool, out: &mut Vec<FileNode>, limit: usize) {
+        if out.len() >= limit {
+            return;
+        }
+        let Ok(entries) = fs::read_dir(dir) else {
+            return;
+        };
+        let mut entries: Vec<_> = entries.filter_map(|e| e.ok()).collect();
+        entries.sort_by(|a, b| {
+            a.file_name()
+                .to_string_lossy()
+                .to_lowercase()
+                .cmp(&b.file_name().to_string_lossy().to_lowercase())
+        });
+        for entry in entries {
+            if out.len() >= limit {
+                return;
+            }
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !show_hidden && name.starts_with('.') {
+                continue;
+            }
+            let Ok(meta) = fs::metadata(entry.path()) else {
+                continue;
+            };
+            let is_dir = meta.is_dir();
+            if !is_dir {
+                out.push(FileNode {
+                    name: name.clone(),
+                    path: entry.path().to_string_lossy().into_owned(),
+                    is_dir,
+                    children: None,
+                    size: Some(meta.len()),
+                });
+            }
+            if is_dir && !entry.file_type().map(|t| t.is_symlink()).unwrap_or(false) {
+                walk(&entry.path(), show_hidden, out, limit);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(Path::new(&path), show_hidden, &mut out, limit);
+    Ok(out)
+}
+
+/// 递归搜索文件名（不区分大小写），返回扁平结果，避免前端一次性加载整棵树
+#[tauri::command]
+fn search_files(
+    roots: Vec<String>,
+    query: String,
+    show_hidden: bool,
+    limit: usize,
+) -> Result<Vec<FileNode>, String> {
+    fn walk(
+        dir: &Path,
+        needle: &str,
+        show_hidden: bool,
+        out: &mut Vec<FileNode>,
+        limit: usize,
+    ) {
+        if out.len() >= limit {
+            return;
+        }
+        let Ok(entries) = fs::read_dir(dir) else {
+            return;
+        };
+        let mut entries: Vec<_> = entries.filter_map(|e| e.ok()).collect();
+        entries.sort_by(|a, b| {
+            a.file_name()
+                .to_string_lossy()
+                .to_lowercase()
+                .cmp(&b.file_name().to_string_lossy().to_lowercase())
+        });
+        for entry in entries {
+            if out.len() >= limit {
+                return;
+            }
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !show_hidden && name.starts_with('.') {
+                continue;
+            }
+            let Ok(meta) = fs::metadata(entry.path()) else {
+                continue;
+            };
+            let is_dir = meta.is_dir();
+            if name.to_lowercase().contains(needle) {
+                out.push(FileNode {
+                    name: name.clone(),
+                    path: entry.path().to_string_lossy().into_owned(),
+                    is_dir,
+                    children: None,
+                    size: Some(meta.len()),
+                });
+            }
+            if !is_dir {
+                continue;
+            }
+            // 符号链接目录跳过，避免环
+            if entry.file_type().map(|t| t.is_symlink()).unwrap_or(false) {
+                continue;
+            }
+            walk(&entry.path(), needle, show_hidden, out, limit);
+        }
+    }
+
+    let needle = query.trim().to_lowercase();
+    if needle.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut out = Vec::new();
+    for root in roots {
+        walk(Path::new(&root), &needle, show_hidden, &mut out, limit);
+        if out.len() >= limit {
+            break;
+        }
+    }
+    Ok(out)
+}
+
 fn read_node(p: &Path, depth: u32, show_hidden: bool) -> std::io::Result<FileNode> {
     let name = p
         .file_name()
@@ -1040,6 +1162,8 @@ pub fn run() {
             np_save_file,
             np_open_dialog,
             read_dir_tree,
+            search_files,
+            list_dir_files,
             create_file,
             create_dir,
             rename_path,

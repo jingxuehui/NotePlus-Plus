@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { type FileNode, revealInFinder } from "@/commands";
+import { nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { type FileNode, revealInFinder, searchFiles, listDirFiles } from "@/commands";
 import {
   treeState,
   refresh,
@@ -13,6 +13,7 @@ import {
 } from "@/stores/filetree";
 import {
   openFolderWithDialog,
+  openPath,
   tabsState,
   removeTab,
   saveTab,
@@ -23,8 +24,101 @@ import { notify } from "@/stores/toast";
 import { t } from "@/i18n";
 import { dirName, normalizePath } from "@/utils/path";
 import TreeItem from "./TreeItem.vue";
+import FileTypeIcon from "./FileTypeIcon.vue";
 
 const emit = defineEmits<{ "close-folder": [] }>();
+
+// ---------- 搜索 ----------
+const searchOpen = ref(false);
+const searchInput = ref<HTMLInputElement | null>(null);
+const searchQuery = ref("");
+const searchResults = ref<FileNode[]>([]);
+const searching = ref(false);
+const expandedDirs = ref<Set<string>>(new Set());
+const dirFiles = ref<Record<string, FileNode[]>>({});
+let searchTimer: number | undefined;
+
+watch(searchQuery, (query) => {
+  window.clearTimeout(searchTimer);
+  expandedDirs.value = new Set();
+  dirFiles.value = {};
+  if (!query.trim()) {
+    searchResults.value = [];
+    searching.value = false;
+    return;
+  }
+  searching.value = true;
+  searchTimer = window.setTimeout(async () => {
+    try {
+      searchResults.value = await searchFiles(
+        treeState.roots,
+        query,
+        treeState.showHidden,
+        300
+      );
+    } catch (e) {
+      notify(typeof e === "string" ? e : String(e), true);
+      searchResults.value = [];
+    } finally {
+      searching.value = false;
+    }
+  }, 220);
+});
+
+function clearSearch() {
+  searchQuery.value = "";
+  void nextTick(() => searchInput.value?.focus());
+}
+
+function openSearch() {
+  searchOpen.value = true;
+  void nextTick(() => searchInput.value?.focus());
+}
+
+function closeSearch() {
+  searchOpen.value = false;
+  searchQuery.value = "";
+  window.clearTimeout(searchTimer);
+  searching.value = false;
+  searchResults.value = [];
+  expandedDirs.value = new Set();
+  dirFiles.value = {};
+}
+
+function onSearchKeydown(e: KeyboardEvent) {
+  if (e.key === "Escape") closeSearch();
+}
+
+onBeforeUnmount(() => window.clearTimeout(searchTimer));
+
+async function openSearchResult(node: FileNode) {
+  if (node.is_dir) {
+    const next = new Set(expandedDirs.value);
+    if (next.has(node.path)) {
+      next.delete(node.path);
+      expandedDirs.value = next;
+      return;
+    }
+    next.add(node.path);
+    expandedDirs.value = next;
+    if (!dirFiles.value[node.path]) {
+      try {
+        dirFiles.value = {
+          ...dirFiles.value,
+          [node.path]: await listDirFiles(node.path, treeState.showHidden, 500),
+        };
+      } catch (e) {
+        notify(typeof e === "string" ? e : String(e), true);
+      }
+    }
+    return;
+  }
+  try {
+    await openPath(node.path);
+  } catch (e) {
+    notify(typeof e === "string" ? e : String(e), true);
+  }
+}
 
 async function pickFolder() {
   const dir = await openFolderWithDialog();
@@ -201,8 +295,38 @@ function rootTint(path: string): string {
 <template>
   <div class="sidebar-pane w-60 flex flex-col border-r border-line shrink-0 min-h-0">
     <div class="flex items-center h-9 px-3 gap-1 border-b border-line shrink-0">
-      <span class="text-xs font-semibold truncate flex-1" :title="treeState.roots.join('\n')">
+      <template v-if="searchOpen">
+        <div class="tree-search-box flex-1 min-w-0">
+          <svg class="tree-search-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+            <circle cx="7" cy="7" r="4.2" />
+            <path d="m10.2 10.2 3.2 3.2" />
+          </svg>
+          <input
+            ref="searchInput"
+            v-model="searchQuery"
+            class="tree-search-input"
+            type="text"
+            :placeholder="t('tree.searchPlaceholder')"
+            spellcheck="false"
+            @keydown="onSearchKeydown"
+          />
+          <span v-if="searchQuery" class="tree-search-clear" :title="t('tree.clearSearch')" @click="clearSearch">×</span>
+        </div>
+        <span class="icon-btn" :title="t('tree.clearSearch')" @click="closeSearch">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+            <line x1="3" y1="3" x2="13" y2="13" /><line x1="13" y1="3" x2="3" y2="13" />
+          </svg>
+        </span>
+      </template>
+      <template v-else>
+      <span class="text-xs font-semibold truncate flex-1">
         {{ t("tree.explorer") }}
+      </span>
+      <span class="icon-btn" v-if="treeState.roots.length" :title="t('tree.searchPlaceholder')" @click="openSearch">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+          <circle cx="7" cy="7" r="4.2" />
+          <path d="m10.2 10.2 3.2 3.2" />
+        </svg>
       </span>
       <span class="icon-btn" :title="t('tree.openFolder')" @click="pickFolder">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
@@ -236,9 +360,10 @@ function rootTint(path: string): string {
           <line x1="3" y1="3" x2="13" y2="13" /><line x1="13" y1="3" x2="3" y2="13" />
         </svg>
       </span>
+      </template>
     </div>
 
-    <div class="flex-1 overflow-auto py-1" v-if="treeState.roots.length">
+    <div class="flex-1 overflow-auto py-1" v-if="treeState.roots.length && !searchQuery.trim()">
       <TreeItem
         v-for="root in treeState.roots"
         :key="root"
@@ -249,6 +374,60 @@ function rootTint(path: string): string {
         @contextmenu="onContextMenu"
         @close="(node) => closeRoot(node.path)"
       />
+    </div>
+
+    <div class="flex-1 overflow-auto search-results" v-else-if="treeState.roots.length">
+      <div v-if="searching" class="tree-search-empty">{{ t("tree.searching") }}</div>
+      <template v-else-if="searchResults.length">
+        <div class="search-results-head">{{ t("tree.results", { n: searchResults.length }) }}</div>
+        <div class="search-result-list">
+          <template v-for="node in searchResults" :key="node.path">
+            <div
+              class="search-row"
+              :class="{ expanded: expandedDirs.has(node.path) }"
+              @click="openSearchResult(node)"
+              @contextmenu.prevent="onContextMenu(node, $event)"
+            >
+              <span class="search-row-icon">
+                <svg v-if="node.is_dir" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
+                  <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
+                </svg>
+                <FileTypeIcon v-else :path="node.path" :name="node.name" :size="14" />
+              </span>
+              <span class="search-row-main">
+                <span class="search-row-name">{{ node.name }}</span>
+                <span class="search-row-path">{{ dirName(node.path) }}</span>
+              </span>
+              <svg v-if="node.is_dir" class="search-row-chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 4 4 4-4 4" />
+              </svg>
+            </div>
+            <template v-if="node.is_dir && expandedDirs.has(node.path)">
+              <div
+                v-for="file in dirFiles[node.path] ?? []"
+                :key="file.path"
+                class="search-row search-row-child"
+                @click="openSearchResult(file)"
+                @contextmenu.prevent="onContextMenu(file, $event)"
+              >
+                <span class="search-row-icon"><FileTypeIcon :path="file.path" :name="file.name" :size="13" /></span>
+                <span class="search-row-main">
+                  <span class="search-row-name">{{ file.name }}</span>
+                  <span class="search-row-path">{{ file.path.slice(node.path.length + 1) }}</span>
+                </span>
+              </div>
+              <div v-if="!(dirFiles[node.path] ?? []).length" class="search-row-child-empty">{{ t("tree.emptyFolder") }}</div>
+            </template>
+          </template>
+        </div>
+      </template>
+      <div v-else class="tree-search-empty">
+        <svg width="28" height="28" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">
+          <circle cx="7" cy="7" r="4.2" />
+          <path d="m10.2 10.2 3.2 3.2M5.5 7h3" />
+        </svg>
+        <span>{{ t("tree.noResults") }}</span>
+      </div>
     </div>
 
     <div v-else class="flex-1 flex flex-col items-center justify-center gap-3 px-4 text-center">
@@ -324,6 +503,140 @@ function rootTint(path: string): string {
 <style scoped>
 .sidebar-pane {
   background: var(--sidebar-solid);
+}
+.tree-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 24px;
+  background: var(--popup-bg-2);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  transition: border-color 0.15s ease;
+}
+.tree-search-box:focus-within {
+  border-color: var(--accent-edge, var(--border));
+}
+.tree-search-icon {
+  margin-left: 6px;
+  color: var(--muted);
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+.tree-search-box:focus-within .tree-search-icon { color: var(--accent); }
+.tree-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 22px 0 5px;
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 11px;
+  outline: none;
+}
+.tree-search-input::placeholder { color: var(--muted); }
+.tree-search-clear {
+  position: absolute;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.tree-search-clear:hover { background: var(--hover); color: var(--text); }
+.search-results { padding: 0 4px; }
+.search-results-head {
+  padding: 4px 8px 6px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+.search-result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tree-search-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 120px;
+  padding: 16px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  opacity: 0.85;
+}
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 8px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+}
+.search-row:hover { background: var(--hover); }
+.search-row:active { background: var(--accent-tint, var(--hover)); }
+.search-row-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+}
+.search-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.search-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.search-row-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 10px;
+}
+.search-row-icon svg:first-child { color: var(--accent); }
+.search-row-chevron {
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.search-row.expanded .search-row-chevron { transform: rotate(90deg); }
+.search-row-child {
+  min-height: 30px;
+  padding-left: 24px;
+  background: var(--hover);
+}
+.search-row-child:hover { background: var(--accent-tint, var(--hover)); }
+.search-row-child-empty {
+  padding: 4px 8px 4px 32px;
+  font-size: 11px;
+  color: var(--muted);
 }
 .tree-menu-mask {
   position: fixed;
