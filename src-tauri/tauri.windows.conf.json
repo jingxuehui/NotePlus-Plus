@@ -11,11 +11,8 @@
         "center": true,
         "dragDropEnabled": true,
         "decorations": false,
-        "transparent": true,
-        "windowEffects": {
-          "effects": ["acrylic"],
-          "state": "active"
-        }
+        "transparent": false,
+        "backgroundColor": "#202836FF"
       }
     ]
   },
