@@ -13,10 +13,10 @@
     "windows": [
       {
         "title": "NotePlus+",
-        "width": 1360,
-        "height": 880,
-        "minWidth": 960,
-        "minHeight": 600,
+        "width": 1000,
+        "height": 700,
+        "minWidth": 800,
+        "minHeight": 520,
         "center": true,
         "dragDropEnabled": true,
         "titleBarStyle": "Overlay",

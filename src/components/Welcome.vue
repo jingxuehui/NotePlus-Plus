@@ -51,7 +51,7 @@ function keysFor(s: Shortcut): string[][] {
 
       <div class="shortcut-list text-left">
         <div v-for="s in shortcuts" :key="s.k" class="row">
-          <span class="k" :title="s.keyLabel ? t(s.keyLabel) : (isMac ? s.k : (s.kw ?? s.k))">
+          <span class="k">
             <template v-if="s.keyLabel">
               <kbd class="sc-key wide">{{ t(s.keyLabel) }}</kbd>
             </template>
