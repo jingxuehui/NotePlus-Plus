@@ -5,6 +5,8 @@ export interface TextFileInfo {
   encoding: string;
   eol: string;
   size: number;
+  /** 文本中的 NUL 字符数量（>0 时前端提示，保存仍原样保留） */
+  nul_count: number;
 }
 
 export interface WriteResult {
@@ -33,8 +35,8 @@ export function nativeOpenPaths(
   return invoke("np_open_dialog", { title, multiple, directory });
 }
 
-export function readTextFile(path: string): Promise<TextFileInfo> {
-  return invoke("read_text_file", { path });
+export function readTextFile(path: string, force = false): Promise<TextFileInfo> {
+  return invoke("read_text_file", { path, force });
 }
 
 /** 读取文件原始字节（图片预览用） */

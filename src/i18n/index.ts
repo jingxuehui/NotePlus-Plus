@@ -440,6 +440,10 @@ const zhCN: Dict = {
   "confirm.unsavedTitle": "未保存的更改",
   "confirm.unsavedMsg": "「{name}」有未保存的更改，是否保存？",
   "confirm.unsavedManyMsg": "有 {count} 个文件存在未保存的更改，是否全部保存？",
+  // ===== 打开文件异常 =====
+  "open.binaryTitle": "疑似二进制文件",
+  "open.binaryForce": "仍然以文本打开",
+  "open.nulHint": "本文件含 {n} 个 NUL 字节，显示可能不完整；保存时会原样保留",
   // ===== 图片预览 =====
   "image.fit": "适应窗口",
   "image.actual": "原始大小",
@@ -875,6 +879,10 @@ const zhTW: Dict = {
   "confirm.unsavedTitle": "未儲存的變更",
   "confirm.unsavedMsg": "「{name}」有未儲存的變更，是否儲存？",
   "confirm.unsavedManyMsg": "有 {count} 個檔案存在未儲存的變更，是否全部儲存？",
+  // ===== 開啟檔案異常 =====
+  "open.binaryTitle": "疑似二進位檔案",
+  "open.binaryForce": "仍以文字開啟",
+  "open.nulHint": "此檔案含 {n} 個 NUL 位元組，顯示可能不完整；儲存時會原樣保留",
   // ===== 圖片預覽 =====
   "image.fit": "符合視窗",
   "image.actual": "原始大小",
@@ -1308,6 +1316,10 @@ const enUS: Dict = {
   "confirm.unsavedTitle": "Unsaved Changes",
   "confirm.unsavedMsg": "\"{name}\" has unsaved changes. Save them?",
   "confirm.unsavedManyMsg": "{count} files have unsaved changes. Save all of them?",
+  // ===== File open errors =====
+  "open.binaryTitle": "Binary File Detected",
+  "open.binaryForce": "Open as Text Anyway",
+  "open.nulHint": "This file contains {n} NUL byte(s); display may be incomplete and they are preserved on save",
   // ===== Image preview =====
   "image.fit": "Fit",
   "image.actual": "Actual Size",

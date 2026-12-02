@@ -14,7 +14,7 @@ import {
 import { imageMime, isImagePath } from "@/utils/image";
 import { pushRecent } from "./recent";
 import { settings } from "./settings";
-import { ui } from "./ui";
+import { confirmChoice, ui } from "./ui";
 import { notify } from "./toast";
 import { t } from "@/i18n";
 import { EMPTY_CURSOR, type CursorInfo } from "@/types";
@@ -362,7 +362,7 @@ export const pinnedCount = computed(
   () => tabsState.tabs.filter((t) => t.pinned).length
 );
 
-export async function openPath(path: string): Promise<void> {
+export async function openPath(path: string, force = false): Promise<void> {
   const existing = tabsState.tabs.find((t) => t.path === path);
   if (existing) {
     setActive(existing.id);
@@ -373,14 +373,29 @@ export async function openPath(path: string): Promise<void> {
     if (isImagePath(path)) {
       tab = await makeImageTab(path, baseName(path));
     } else {
-      const info = await readTextFile(path);
+      const info = await readTextFile(path, force);
       tab = makeTab(path, baseName(path), info.content, info.encoding, info.eol);
+      // NUL 在编辑器里不可见，明确告知用户（保存时原字节仍会保留）
+      if (info.nul_count > 0) {
+        notify(t("open.nulHint", { n: info.nul_count }), false);
+      }
     }
     tabsState.tabs.push(tab);
     setActive(tab.id);
     pushRecent(path);
   } catch (e) {
-    notify(typeof e === "string" ? e : String(e));
+    const raw = typeof e === "string" ? e : String(e);
+    // Rust 侧二进制拒绝以 "binary:" 前缀返回：给出「仍然以文本打开」兜底入口，避免误判硬阻塞
+    if (!force && raw.startsWith("binary:")) {
+      const forceLabel = t("open.binaryForce");
+      const choice = await confirmChoice(t("open.binaryTitle"), raw.slice(7), [
+        forceLabel,
+        t("common.cancel"),
+      ]);
+      if (choice === forceLabel) await openPath(path, true);
+      return;
+    }
+    notify(raw);
   }
 }
 

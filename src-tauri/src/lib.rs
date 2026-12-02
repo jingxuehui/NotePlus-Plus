@@ -40,6 +40,8 @@ pub struct TextFileInfo {
     pub eol: String,
     /// 文件大小（字节）
     pub size: u64,
+    /// 文本内容中的 NUL 字符数量（用于提示用户，保存时原样保留）
+    pub nul_count: u32,
 }
 
 #[derive(Serialize)]
@@ -305,17 +307,29 @@ fn detect_eol(content: &str) -> String {
 }
 
 /// 读取文本文件（自动识别编码），内容统一以 UTF-8 返回给前端
+///
+/// `force`：跳过二进制嗅探，强制按文本解码（前端「仍然以文本打开」入口）。
+/// 二进制错误以 `binary:` 前缀返回，前端据此弹出强制打开确认，避免误判时硬阻塞。
 #[tauri::command]
-fn read_text_file(path: String) -> Result<TextFileInfo, String> {
+fn read_text_file(path: String, force: Option<bool>) -> Result<TextFileInfo, String> {
     let bytes = fs::read(&path).map_err(|e| format!("无法读取文件 {path}: {e}"))?;
     let size = bytes.len() as u64;
-    // 无 BOM 且开头含 NUL 字节视为二进制文件，按文本解码只会得到乱码，保存还会破坏原文件
-    if !has_bom(&bytes).0 && bytes.iter().take(8192).any(|&b| b == 0) {
-        return Err(format!("「{path}」是二进制文件，NotePlus+ 无法以文本方式打开"));
+    // 无 BOM 且前 8192 字节内 NUL 占比 > 1% 才视为二进制文件：
+    // 真实二进制（PNG / EXE）NUL 密度通常 > 10%，而含零星 NUL 的文本日志（<0.1%）不再被误拦
+    if !force.unwrap_or(false) && !has_bom(&bytes).0 {
+        let sniff = &bytes[..bytes.len().min(8192)];
+        let nul = sniff.iter().filter(|&&b| b == 0).count();
+        if !sniff.is_empty() && nul * 100 > sniff.len() {
+            return Err(format!(
+                "binary:「{path}」是二进制文件，NotePlus+ 无法以文本方式打开"
+            ));
+        }
     }
     let (content, encoding) = decode(&bytes);
     let eol = detect_eol(&content);
-    Ok(TextFileInfo { content, encoding, eol, size })
+    // 文本中的 NUL 在编辑器里不可见，交由前端提示，保存时原字节仍会保留
+    let nul_count = content.matches('\0').count() as u32;
+    Ok(TextFileInfo { content, encoding, eol, size, nul_count })
 }
 
 /// 读取二进制文件原始字节（图片预览用），以 ArrayBuffer 返回给前端
