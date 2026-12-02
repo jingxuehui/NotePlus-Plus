@@ -1153,6 +1153,20 @@ pub fn run() {
         .setup(|app| {
             // 系统外观读取放到后台线程，避免同步 defaults 子进程阻塞窗口创建
             spawn_system_theme_watcher(app.handle().clone());
+            // Windows 窗口默认隐藏（visible:false），由前端首帧后 show()；
+            // 若前端 JS 异常导致 show 未被调用，5 秒后强制显示，防止窗口永久不可见
+            #[cfg(not(target_os = "macos"))]
+            {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(5));
+                    if let Some(win) = handle.get_webview_window("main") {
+                        if !win.is_visible().unwrap_or(true) {
+                            let _ = win.show();
+                        }
+                    }
+                });
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

@@ -12,7 +12,8 @@
         "dragDropEnabled": true,
         "decorations": false,
         "transparent": false,
-        "backgroundColor": "#202836FF"
+        "backgroundColor": "#202836FF",
+        "visible": false
       }
     ]
   },
