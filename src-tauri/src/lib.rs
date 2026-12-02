@@ -263,7 +263,118 @@ fn has_bom(bytes: &[u8]) -> (bool, Option<&'static str>) {
     }
 }
 
-/// 依次尝试解码：UTF-8 -> GBK -> Big5 -> Shift_JIS -> EUC-JP -> Latin-1
+/// 嗅探前 8192 字节，判断是否属于「不可按文本打开」的二进制内容。
+///
+/// 判据（三级递进，见 issue #IKZKHT 评论区 v3 方案）：
+/// 1. 带 BOM（UTF-8/UTF-16）        → 文本，放行
+/// 2. 完全无 NUL                    → 文本，放行
+/// 3. 无 BOM 的 UTF-16 特征识别     → 文本，放行（纯 ASCII 的 UTF-16）
+/// 4. 严格解码验证（UTF-8 → UTF-16LE/BE → GBK → Big5 → Shift_JIS → EUC-JP）任一通过 → 文本，放行
+/// 5. 解码全失败 且 NUL 占比 > 0.1% → 判二进制，拦截
+///
+/// 单看「NUL 占比」会误伤无 BOM 的 UTF-16 文本（占比 15%~50%），
+/// 也会误放行低 NUL 占比的加密/压缩内容，因此占比只作最后兜底。
+fn looks_binary(bytes: &[u8]) -> bool {
+    // 带 BOM 的文件必然是文本（UTF-8 / UTF-16），直接放行
+    if has_bom(bytes).0 {
+        return false;
+    }
+    let sniff = &bytes[..bytes.len().min(8192)];
+    if sniff.is_empty() {
+        return false;
+    }
+    let nul = sniff.iter().filter(|&&b| b == 0).count();
+    // 完全没有 NUL：不可能是 UTF-16 / 宽字符编码，按文本放行
+    if nul == 0 {
+        return false;
+    }
+    // 无 BOM 的 UTF-16 文本（NUL 与字符字节交替出现），放行
+    if is_likely_utf16(sniff) {
+        return false;
+    }
+    // 有 NUL 时再给一次解码机会：能被常见编码无错解码就当文本
+    if decodes_as_text(sniff) {
+        return false;
+    }
+    // 解码全部失败且 NUL 占比超过 0.1%（乘法比较避免浮点误差）：
+    // 加密配置 / 数据库页 / 压缩流等真二进制
+    nul * 1000 > sniff.len()
+}
+
+/// 无 BOM 的 UTF-16 文本特征：NUL 几乎只出现在固定的奇数位或偶数位，
+/// 另一侧几乎不出现 NUL。随机二进制的 NUL 会均匀散布在两侧，不会呈现该模式。
+fn is_likely_utf16(sniff: &[u8]) -> bool {
+    if sniff.len() < 16 {
+        return false;
+    }
+    let mut even_nul = 0usize;
+    let mut odd_nul = 0usize;
+    for (i, &b) in sniff.iter().enumerate() {
+        if b == 0 {
+            if i % 2 == 0 {
+                even_nul += 1;
+            } else {
+                odd_nul += 1;
+            }
+        }
+    }
+    let half = sniff.len() / 2;
+    // 单侧 ≥90% 的位置是 NUL，且另一侧 NUL ≤2%
+    (odd_nul * 10 >= half * 9 && even_nul * 50 <= half)
+        || (even_nul * 10 >= half * 9 && odd_nul * 50 <= half)
+}
+
+/// 解码结果可用性：NUL 字符占比不超过 1%。
+/// NUL 在 UTF-8 / UTF-16 中都是合法字符，可执行文件 / 数据库的零填充区
+/// 也能「无错解码」，据此排除；零星 NUL 的文本不受影响。
+fn plausible_text(text: &str) -> bool {
+    let chars = text.chars().count();
+    chars > 0 && text.matches('\0').count() * 100 <= chars
+}
+
+/// 能否被任一常见文本编码「严格无错」解码。
+/// 不含 Windows-1252 / Latin-1 —— 它们对任意字节序列都合法，无法作为判据。
+/// UTF-16（LE/BE，无 BOM 情形）也参与验证：无 BOM 的 UTF-16 中文文本里
+/// 汉字高位字节非零，NUL 不会集中在固定奇偶位，奇偶特征识别不到，只能靠解码判断；
+/// 而随机二进制几乎必然撞上未配对代理区（U+D800~DFFF）而解码失败，区分度足够。
+fn decodes_as_text(bytes: &[u8]) -> bool {
+    if let Ok(s) = std::str::from_utf8(bytes) {
+        if plausible_text(s) {
+            return true;
+        }
+    }
+    for enc in [UTF_16LE, UTF_16BE, GBK, BIG5, SHIFT_JIS, EUC_JP] {
+        let (text, _, had_errors) = enc.decode(bytes);
+        if !had_errors && plausible_text(&text) {
+            return true;
+        }
+    }
+    false
+}
+
+/// 无 BOM 时按奇偶 NUL 特征猜测 UTF-16 端序：
+/// ASCII 字符在 UTF-16LE 中高字节（奇数位）为 0x00，在 UTF-16BE 中为偶数位。
+/// 返回 None 表示特征不足，交由通用编码链判断。
+fn bomless_utf16_guess(bytes: &[u8]) -> Option<&'static encoding_rs::Encoding> {
+    let sniff = &bytes[..bytes.len().min(8192)];
+    if !is_likely_utf16(sniff) {
+        return None;
+    }
+    let (mut even_nul, mut odd_nul) = (0usize, 0usize);
+    for (i, &b) in sniff.iter().enumerate() {
+        if b == 0 {
+            if i % 2 == 0 {
+                even_nul += 1;
+            } else {
+                odd_nul += 1;
+            }
+        }
+    }
+    Some(if odd_nul >= even_nul { UTF_16LE } else { UTF_16BE })
+}
+
+/// 依次尝试解码：
+/// 无 BOM UTF-16 特征 -> UTF-8 -> 无 BOM UTF-16 严格解码 -> GBK -> Big5 -> Shift_JIS -> EUC-JP -> Latin-1
 fn decode(bytes: &[u8]) -> (String, String) {
     let (_, bom_enc) = has_bom(bytes);
     if let Some(name) = bom_enc {
@@ -275,9 +386,34 @@ fn decode(bytes: &[u8]) -> (String, String) {
         let (text, _, _) = enc.decode(bytes);
         return (text.into_owned().replace('\u{FEFF}', ""), name.to_string());
     }
+    // 无 BOM 的 ASCII 为主 UTF-16 文件，字节本身是合法 UTF-8（NUL 合法），
+    // 必须先于 UTF-8 判定，否则会被当成带 NUL 的 UTF-8 而乱码
+    if let Some(enc) = bomless_utf16_guess(bytes) {
+        let (text, _, had_errors) = enc.decode(bytes);
+        if !had_errors && plausible_text(&text) {
+            return (
+                text.into_owned().replace('\u{FEFF}', ""),
+                enc.name().to_string(),
+            );
+        }
+    }
     if std::str::from_utf8(bytes).is_ok() {
         let (text, _, _) = encoding_rs::UTF_8.decode(bytes);
         return (text.into_owned(), "UTF-8".to_string());
+    }
+    // 中文为主的 UTF-16 无 BOM 文件：奇偶特征不明显，但 NUL 占比显著高于普通 GBK 文本。
+    // 在 GBK 之前先尝试 UTF-16 严格解码——GBK 中文按 UTF-16 解码几乎必然撞上
+    // 未配对代理区（U+D800~DFFF）而失败，区分度足够；纯中文无 NUL 的 UTF-16 无法与 GBK 区分，
+    // 仍走 GBK（用户可在状态栏手动切换编码）。
+    let sniff = &bytes[..bytes.len().min(8192)];
+    let nul = sniff.iter().filter(|&&b| b == 0).count();
+    if nul * 20 >= sniff.len() && !sniff.is_empty() {
+        for enc in [UTF_16LE, UTF_16BE] {
+            let (text, _, had_errors) = enc.decode(bytes);
+            if !had_errors && plausible_text(&text) {
+                return (text.into_owned(), enc.name().to_string());
+            }
+        }
     }
     for enc in [GBK, BIG5, SHIFT_JIS, EUC_JP] {
         let (text, _, had_errors) = enc.decode(bytes);
@@ -314,16 +450,11 @@ fn detect_eol(content: &str) -> String {
 fn read_text_file(path: String, force: Option<bool>) -> Result<TextFileInfo, String> {
     let bytes = fs::read(&path).map_err(|e| format!("无法读取文件 {path}: {e}"))?;
     let size = bytes.len() as u64;
-    // 无 BOM 且前 8192 字节内 NUL 占比 > 1% 才视为二进制文件：
-    // 真实二进制（PNG / EXE）NUL 密度通常 > 10%，而含零星 NUL 的文本日志（<0.1%）不再被误拦
-    if !force.unwrap_or(false) && !has_bom(&bytes).0 {
-        let sniff = &bytes[..bytes.len().min(8192)];
-        let nul = sniff.iter().filter(|&&b| b == 0).count();
-        if !sniff.is_empty() && nul * 100 > sniff.len() {
-            return Err(format!(
-                "binary:「{path}」是二进制文件，NotePlus+ 无法以文本方式打开"
-            ));
-        }
+    // 二进制嗅探：仅当严格解码全部失败且 NUL 占比过高才拒绝，零星 NUL 的文本日志应正常打开
+    if !force.unwrap_or(false) && looks_binary(&bytes) {
+        return Err(format!(
+            "binary:「{path}」是二进制文件，NotePlus+ 无法以文本方式打开"
+        ));
     }
     let (content, encoding) = decode(&bytes);
     let eol = detect_eol(&content);
