@@ -592,6 +592,37 @@ fn read_dir_tree(path: String, depth: u32, show_hidden: bool) -> Result<FileNode
     read_node(Path::new(&path), depth, show_hidden).map_err(|e| format!("无法读取目录 {path}: {e}"))
 }
 
+/// 拖放路径分类结果：文件走编辑器打开，文件夹加入资源管理器
+#[derive(Serialize)]
+pub struct DroppedPaths {
+    pub files: Vec<String>,
+    pub dirs: Vec<String>,
+}
+
+/// 区分拖入的文件与文件夹。
+/// Tauri 的拖拽路径在 macOS/Windows 上不一定带尾部斜杠，前端仅靠 endsWith("/") 过滤
+/// 会把文件夹当成文本文件读取，触发 "Is a directory (os error 21)"。
+#[tauri::command]
+fn classify_dropped_paths(paths: Vec<String>) -> DroppedPaths {
+    let mut files = Vec::new();
+    let mut dirs = Vec::new();
+    for raw in paths {
+        // 去掉尾部斜杠，但保留磁盘根目录（"/"、"C:\"）
+        let p = if raw == "/" || raw.ends_with(":\\") {
+            raw.as_str()
+        } else {
+            let trimmed = raw.trim_end_matches(|c| c == '/' || c == '\\');
+            if trimmed.is_empty() { raw.as_str() } else { trimmed }
+        };
+        if Path::new(p).is_dir() {
+            dirs.push(p.to_string());
+        } else {
+            files.push(p.to_string());
+        }
+    }
+    DroppedPaths { files, dirs }
+}
+
 /// 列出目录下的所有文件（递归，扁平返回），用于搜索结果展开
 #[tauri::command]
 fn list_dir_files(path: String, show_hidden: bool, limit: usize) -> Result<Vec<FileNode>, String> {
@@ -1321,6 +1352,7 @@ pub fn run() {
             np_save_file,
             np_open_dialog,
             read_dir_tree,
+            classify_dropped_paths,
             search_files,
             list_dir_files,
             create_file,

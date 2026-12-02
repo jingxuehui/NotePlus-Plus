@@ -123,11 +123,8 @@ export async function loadRoot(path: string): Promise<void> {
       treeState.roots.push(path);
     }
     treeState.rootNodes[path] = node;
+    // 默认只展开根文件夹，其下的子目录保持折叠；用户手动展开的状态在刷新时保留
     treeState.expanded.add(path);
-    // 默认展开一级子目录
-    for (const child of node.children ?? []) {
-      if (child.is_dir) treeState.expanded.add(child.path);
-    }
   } finally {
     treeState.loading = false;
   }

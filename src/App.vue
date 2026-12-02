@@ -41,6 +41,8 @@ import {
   type Tab,
 } from "./stores/tabs";
 import { loadRoot, treeState, closeAllRoots } from "./stores/filetree";
+import { classifyDroppedPaths } from "./commands";
+import { notify } from "./stores/toast";
 import { initSessionAutosave, restoreSession } from "./stores/session";
 import { zoomIn, zoomOut, zoomReset } from "./stores/settings";
 import {
@@ -298,9 +300,30 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
-// ---------- 拖拽文件打开 ----------
+// ---------- 拖拽文件 / 文件夹 ----------
 let unlistenDrag: (() => void) | null = null;
 let uninstallTip: (() => void) | null = null;
+
+/** 拖入文件在编辑器打开；拖入文件夹作为根加入资源管理器（不再按文本文件读取） */
+async function handleDroppedPaths(paths: string[]): Promise<void> {
+  if (!paths.length) return;
+  try {
+    const { files, dirs } = await classifyDroppedPaths(paths);
+    if (dirs.length) {
+      settings.sidebarVisible = true;
+      for (const dir of dirs) {
+        try {
+          await loadRoot(dir);
+        } catch (e) {
+          notify(typeof e === "string" ? e : String(e), true);
+        }
+      }
+    }
+    if (files.length) await openFiles(files);
+  } catch (e) {
+    notify(typeof e === "string" ? e : String(e), true);
+  }
+}
 
 onMounted(async () => {
   initVisualSettings();
@@ -321,10 +344,8 @@ onMounted(async () => {
   (window as Window & { __dismissBootSplash?: () => void }).__dismissBootSplash?.();
   try {
     unlistenDrag = await getCurrentWebview().onDragDropEvent((event) => {
-      if (event.payload.type === "drop") {
-        const files = event.payload.paths.filter((p) => !p.endsWith("/"));
-        if (files.length) openFiles(files);
-      }
+      if (event.payload.type !== "drop") return;
+      void handleDroppedPaths(event.payload.paths);
     });
   } catch (e) {
     console.warn("drag-drop 不可用", e);

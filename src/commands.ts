@@ -61,6 +61,16 @@ export function readDirTree(
   return invoke("read_dir_tree", { path, depth, showHidden });
 }
 
+/** 拖拽路径分类：文件走编辑器打开，文件夹加入资源管理器 */
+export interface DroppedPaths {
+  files: string[];
+  dirs: string[];
+}
+
+export function classifyDroppedPaths(paths: string[]): Promise<DroppedPaths> {
+  return invoke("classify_dropped_paths", { paths });
+}
+
 /** 递归搜索文件名（不区分大小写），返回扁平结果 */
 export function searchFiles(
   roots: string[],
