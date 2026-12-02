@@ -12,7 +12,7 @@ requestAnimationFrame(() => {
 });
 
 /** 启动页至少完整展示 0.4 秒，避免会话恢复太快导致动画一闪而过 */
-const BOOT_MIN_MS = 400;
+const BOOT_MIN_MS = 2400;
 const bootStartedAt = Date.now();
 let bootDismissed = false;
 
