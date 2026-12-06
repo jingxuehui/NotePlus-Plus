@@ -30,6 +30,8 @@ const emit = defineEmits<{
 }>();
 
 const isExpanded = computed(() => treeState.expanded.has(props.node.path));
+/** 文件夹图标颜色：跟随所属根文件夹的区分色 */
+const iconColor = computed(() => props.rootColor || "currentColor");
 const isOpenInTab = computed(() =>
   tabsState.tabs.some((t) => t.path === props.node.path)
 );
@@ -72,8 +74,8 @@ function onClick() {
         'context-selected': isContextSelected,
       }"
       :style="{
-        paddingLeft: depth * 14 + 8 + 'px',
-        ...(depth === 0 && props.rootColor ? { borderLeft: `2px solid ${props.rootColor}` } : {}),
+        paddingLeft: depth * 16 + 10 + 'px',
+        ...(depth === 0 && props.rootColor ? { borderLeft: `3px solid ${props.rootColor}` } : {}),
       }"
       @click="onClick"
       @contextmenu.prevent="emit('contextmenu', node, $event)"
@@ -81,19 +83,36 @@ function onClick() {
       tabindex="0"
     >
       <span class="chevron" :class="{ expanded: isExpanded }" v-if="node.is_dir">
-        <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
-          <path d="M3 1.5 7 5 3 8.5z" />
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m6 4 4 4-4 4" />
         </svg>
       </span>
       <span class="icon" v-else></span>
+      <!-- 根文件夹：实色填充（展开为开口样式）；子文件夹：线框描边，均沿用所属根的颜色 -->
       <svg
-        v-if="node.is_dir"
+        v-if="node.is_dir && depth === 0"
+        class="node-icon"
+        width="14"
+        height="14"
+        viewBox="0 0 16 16"
+        :fill="iconColor"
+      >
+        <template v-if="isExpanded">
+          <path d="M1.5 11.6 3.06 7.3A1.3 1.3 0 0 1 4.28 6.5H15l-1.86 5.1a1.3 1.3 0 0 1-1.22.9H2.63a1.3 1.3 0 0 1-1.13-1.9z" />
+          <path d="M1.5 11.5V4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v1H4.4a1.3 1.3 0 0 0-1.22.86L1.9 9.9 1.5 11.5z" opacity="0.45" />
+        </template>
+        <template v-else>
+          <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
+        </template>
+      </svg>
+      <svg
+        v-else-if="node.is_dir"
         class="node-icon"
         width="13"
         height="13"
         viewBox="0 0 16 16"
         fill="none"
-        :stroke="depth === 0 && rootColor ? rootColor : 'currentColor'"
+        :stroke="iconColor"
         stroke-width="1.3"
       >
         <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
@@ -111,7 +130,7 @@ function onClick() {
         @keydown.esc.prevent="cancelInline"
         @blur="commitInlineRename(node.path)"
       />
-      <span v-else class="name" :class="{ 'root-name': depth === 0 && !!rootColor }">{{ node.name }}</span>
+      <span v-else class="name" :class="{ 'dir-name': node.is_dir, 'root-name': depth === 0 && !!rootColor }">{{ node.name }}</span>
       <span class="size" v-if="!node.is_dir && node.size != null && node.size < 1024 * 512">
         {{ formatSize(node.size) }}
       </span>
@@ -130,7 +149,7 @@ function onClick() {
       <div
         v-if="isCreatingHere"
         class="tree-row inline-create-row"
-        :style="{ paddingLeft: (depth + 1) * 14 + 8 + 'px' }"
+        :style="{ paddingLeft: (depth + 1) * 16 + 10 + 'px' }"
       >
         <span class="icon"></span>
         <svg
@@ -172,7 +191,7 @@ function onClick() {
     <div
       v-else-if="node.is_dir && isExpanded && !isCreatingHere && (!node.children || node.children.length === 0)"
       class="empty-dir text-muted"
-      :style="{ paddingLeft: (depth + 1) * 14 + 28 + 'px' }"
+      :style="{ paddingLeft: (depth + 1) * 16 + 28 + 'px' }"
     >
       {{ t("tree.emptyFolder") }}
     </div>
@@ -183,40 +202,35 @@ function onClick() {
 .tree-row {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   height: 26px;
   padding-right: 8px;
   cursor: pointer;
-  color: var(--muted);
+  color: var(--text);
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   transition: background 0.1s;
 }
-/* 根文件夹整行淡色底；子树 hover 时用所属文件夹的淡色，形成整体色块 */
 .tree-row:hover {
-  background: var(--ws-tint, var(--hover));
-}
-.tree-row.root-row {
-  background: var(--ws-tint);
-}
-.tree-row.root-row:hover {
-  filter: brightness(1.12);
+  background: var(--hover);
 }
 .root-name {
   font-weight: 600;
 }
+/* 文件夹名称统一加粗，文件保持常规字重 */
+.dir-name {
+  font-weight: 600;
+}
 .tree-row.active {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--text);
 }
-.tree-row.opened {
+.tree-row.opened .name {
   color: var(--accent);
 }
 /* 右键菜单弹出期间保持选中态，避免鼠标移向菜单后高亮消失 */
 .tree-row.context-selected {
-  background: var(--ws-tint, var(--hover));
-  color: var(--text);
+  background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--border);
 }
 .chevron {
