@@ -74,7 +74,7 @@ function onClick() {
         'context-selected': isContextSelected,
       }"
       :style="{
-        paddingLeft: depth * 18 + 12 + 'px',
+        paddingLeft: depth * 1.125 + 0.75 + 'rem',
         ...(depth === 0 && props.rootColor ? { borderLeft: `3px solid ${props.rootColor}` } : {}),
       }"
       @click="onClick"
@@ -91,9 +91,7 @@ function onClick() {
       <!-- 根文件夹：实色填充（展开为开口样式）；子文件夹：线框描边，均沿用所属根的颜色 -->
       <svg
         v-if="node.is_dir && depth === 0"
-        class="node-icon"
-        width="16"
-        height="16"
+        class="node-icon icon-root"
         viewBox="0 0 16 16"
         :fill="iconColor"
       >
@@ -107,9 +105,7 @@ function onClick() {
       </svg>
       <svg
         v-else-if="node.is_dir"
-        class="node-icon"
-        width="14"
-        height="14"
+        class="node-icon icon-dir"
         viewBox="0 0 16 16"
         fill="none"
         :stroke="iconColor"
@@ -117,7 +113,7 @@ function onClick() {
       >
         <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
       </svg>
-      <FileTypeIcon v-else class="node-icon" :path="node.path" :name="node.name" :size="14" />
+      <FileTypeIcon v-else class="node-icon icon-file" :path="node.path" :name="node.name" :size="14" />
       <input
         v-if="isRenaming"
         :ref="setInlineInputRef"
@@ -149,7 +145,7 @@ function onClick() {
       <div
         v-if="isCreatingHere"
         class="tree-row inline-create-row"
-        :style="{ paddingLeft: (depth + 1) * 18 + 12 + 'px' }"
+        :style="{ paddingLeft: (depth + 1) * 1.125 + 0.75 + 'rem' }"
       >
         <span class="icon"></span>
         <svg
@@ -191,7 +187,7 @@ function onClick() {
     <div
       v-else-if="node.is_dir && isExpanded && !isCreatingHere && (!node.children || node.children.length === 0)"
       class="empty-dir text-muted"
-      :style="{ paddingLeft: (depth + 1) * 18 + 30 + 'px' }"
+      :style="{ paddingLeft: (depth + 1) * 1.125 + 1.875 + 'rem' }"
     >
       {{ t("tree.emptyFolder") }}
     </div>
@@ -199,15 +195,16 @@ function onClick() {
 </template>
 
 <style scoped>
+/* 全部尺寸使用 rem，随设置中的界面缩放联动（1rem = 16px × zoom） */
 .tree-row {
   display: flex;
   align-items: center;
-  gap: 7px;
-  height: 28px;
-  padding-right: 10px;
+  gap: 0.45rem;
+  height: 1.75rem;
+  padding-right: 0.625rem;
   cursor: pointer;
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 0.8rem;
   white-space: nowrap;
   overflow: hidden;
   transition: background 0.1s;
@@ -235,20 +232,37 @@ function onClick() {
 }
 .chevron {
   display: inline-flex;
-  width: 13px;
+  width: 0.8rem;
   flex-shrink: 0;
   transition: transform 0.15s;
   color: var(--muted);
+}
+.chevron svg {
+  width: 0.75rem;
+  height: 0.75rem;
 }
 .chevron.expanded {
   transform: rotate(90deg);
 }
 .icon {
-  width: 12px;
+  width: 0.75rem;
   flex-shrink: 0;
 }
 .node-icon {
   flex-shrink: 0;
+}
+/* 图标尺寸：根文件夹 1rem、子文件夹/文件 0.875rem（覆盖 SVG 属性与内联样式） */
+.node-icon.icon-root {
+  width: 1rem;
+  height: 1rem;
+}
+.node-icon.icon-dir {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.node-icon.icon-file {
+  width: 0.875rem !important;
+  height: 0.875rem !important;
 }
 .name {
   overflow: hidden;
@@ -256,32 +270,32 @@ function onClick() {
 }
 .size {
   margin-left: auto;
-  font-size: 10px;
+  font-size: 0.65rem;
   color: var(--muted);
   opacity: 0.7;
 }
 .inline-name-input {
   flex: 1;
   min-width: 0;
-  height: 20px;
-  padding: 0 4px;
+  height: 1.25rem;
+  padding: 0 0.25rem;
   background: var(--panel);
   border: 1px solid var(--accent);
   border-radius: calc(var(--ui-radius, 6px) - 2px);
   color: var(--text);
-  font-size: 12px;
+  font-size: 0.8rem;
   outline: none;
 }
 .inline-create-row .icon {
-  width: 12px;
+  width: 0.75rem;
   flex-shrink: 0;
 }
 .tree-row:focus {
   outline: none;
 }
 .empty-dir {
-  font-size: 11px;
-  height: 22px;
+  font-size: 0.7rem;
+  height: 1.4rem;
   display: flex;
   align-items: center;
 }
