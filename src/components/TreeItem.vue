@@ -74,7 +74,7 @@ function onClick() {
         'context-selected': isContextSelected,
       }"
       :style="{
-        paddingLeft: depth * 16 + 10 + 'px',
+        paddingLeft: depth * 18 + 12 + 'px',
         ...(depth === 0 && props.rootColor ? { borderLeft: `3px solid ${props.rootColor}` } : {}),
       }"
       @click="onClick"
@@ -83,7 +83,7 @@ function onClick() {
       tabindex="0"
     >
       <span class="chevron" :class="{ expanded: isExpanded }" v-if="node.is_dir">
-        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <path d="m6 4 4 4-4 4" />
         </svg>
       </span>
@@ -92,8 +92,8 @@ function onClick() {
       <svg
         v-if="node.is_dir && depth === 0"
         class="node-icon"
-        width="14"
-        height="14"
+        width="16"
+        height="16"
         viewBox="0 0 16 16"
         :fill="iconColor"
       >
@@ -108,16 +108,16 @@ function onClick() {
       <svg
         v-else-if="node.is_dir"
         class="node-icon"
-        width="13"
-        height="13"
+        width="14"
+        height="14"
         viewBox="0 0 16 16"
         fill="none"
         :stroke="iconColor"
-        stroke-width="1.3"
+        stroke-width="1.4"
       >
         <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
       </svg>
-      <FileTypeIcon v-else class="node-icon" :path="node.path" :name="node.name" :size="13" />
+      <FileTypeIcon v-else class="node-icon" :path="node.path" :name="node.name" :size="14" />
       <input
         v-if="isRenaming"
         :ref="setInlineInputRef"
@@ -149,7 +149,7 @@ function onClick() {
       <div
         v-if="isCreatingHere"
         class="tree-row inline-create-row"
-        :style="{ paddingLeft: (depth + 1) * 16 + 10 + 'px' }"
+        :style="{ paddingLeft: (depth + 1) * 18 + 12 + 'px' }"
       >
         <span class="icon"></span>
         <svg
@@ -191,7 +191,7 @@ function onClick() {
     <div
       v-else-if="node.is_dir && isExpanded && !isCreatingHere && (!node.children || node.children.length === 0)"
       class="empty-dir text-muted"
-      :style="{ paddingLeft: (depth + 1) * 16 + 28 + 'px' }"
+      :style="{ paddingLeft: (depth + 1) * 18 + 30 + 'px' }"
     >
       {{ t("tree.emptyFolder") }}
     </div>
@@ -202,12 +202,12 @@ function onClick() {
 .tree-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding-right: 8px;
+  gap: 7px;
+  height: 28px;
+  padding-right: 10px;
   cursor: pointer;
   color: var(--text);
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
   overflow: hidden;
   transition: background 0.1s;
@@ -235,9 +235,9 @@ function onClick() {
 }
 .chevron {
   display: inline-flex;
-  width: 12px;
+  width: 13px;
   flex-shrink: 0;
-  transition: transform 0.12s;
+  transition: transform 0.15s;
   color: var(--muted);
 }
 .chevron.expanded {
