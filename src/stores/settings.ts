@@ -7,6 +7,7 @@ import { isMac } from "@/utils/platform";
 export type ThemeMode = "dark" | "light";
 export type ThemeChoice = "dark" | "light" | "system";
 export type AccentName =
+  | "system"
   | "pearl"
   | "mist"
   | "graphite"
@@ -260,6 +261,8 @@ function accentColors(dark: string, light: string): AccentColors {
 }
 
 export const ACCENTS: Record<AccentName, AccentColors> = {
+  // 系统默认：与平台无关的系统蓝强调色，搭配中性灰面板（见 THEME_PALETTES.system）
+  system: accentColors("#4fc3ff", "#0a84ff"),
   pearl: accentColors("#e8f1fa", "#0b6cb5"),
   mist: accentColors("#a9c4e2", "#37618f"),
   graphite: accentColors("#b7bdc9", "#4a5261"),
@@ -304,6 +307,11 @@ interface SurfacePalette {
 }
 
 export const THEME_PALETTES: Record<AccentName, { light: SurfacePalette; dark: SurfacePalette }> = {
+  // 系统默认：中性系统灰，强调色仅在少数控件点亮（贴近 macOS/Windows 原生观感）
+  system: {
+    light: { bg: "#e9ecef", panel: "#ffffff", panel2: "#f2f3f5", hover: "#e5e7ea", border: "#cdd1d6", gutter: "#eceff1", editor: "#ffffff", text: "#1c1e21", muted: "#626a73", sidebar: "#f4f5f7", primary: "#0a84ff" },
+    dark: { bg: "#212327", panel: "#242629", panel2: "#2d3034", hover: "#363a3f", border: "#5a6169", gutter: "#191b1e", editor: "#1e2023", text: "#d7d9dc", muted: "#969ba1", sidebar: "#1d1f22", primary: "#4fc3ff" },
+  },
   pearl: {
     light: { bg: "#ecf0f5", panel: "#ffffff", panel2: "#edf1f6", hover: "#e2e9f2", border: "#d0d7e0", gutter: "#e5eaf1", editor: "#ffffff", text: "#282c34", muted: "#68717e", sidebar: "#eff2f6", primary: "#2e5fa6" },
     dark: { bg: "#272b31", panel: "#26292e", panel2: "#2f333a", hover: "#373c45", border: "#68707e", gutter: "#1b1e22", editor: "#212429", text: "#caced6", muted: "#9299a4", sidebar: "#22252a", primary: "#9db1cd" },

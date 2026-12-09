@@ -32,8 +32,9 @@ const navItems: { key: SectionKey; label: string }[] = [
 const section = ref<SectionKey>("appearance");
 const search = ref("");
 
-// 配色主题：13 套主题（原生 select 的 option 无法渲染彩色圆点）
+// 配色主题：14 套主题（原生 select 的 option 无法渲染彩色圆点）
 const ACCENT_LABELS: Record<AccentName, string> = {
+  system: "accent.system",
   pearl: "accent.pearl",
   mist: "accent.mist",
   graphite: "accent.graphite",
@@ -50,6 +51,7 @@ const ACCENT_LABELS: Record<AccentName, string> = {
 };
 // 配色预览色
 const ACCENT_PREVIEW: Record<AccentName, string> = {
+  system: "#8ba3b8",
   pearl: "#ffffff",
   mist: "#e4eaf2",
   graphite: "#d8dce4",
