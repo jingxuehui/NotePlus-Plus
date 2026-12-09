@@ -487,11 +487,17 @@ onBeforeUnmount(() => {
   color: var(--text);
   font-weight: 700;
 }
-.menu-trigger.menu-text svg { width: 16px; height: 16px; color: var(--accent); }
+/* 静默态图标随文字（弱化灰），悬停时再点亮为强调色 */
+.menu-trigger.menu-text svg { width: 16px; height: 16px; color: var(--muted); }
 .menu-trigger.menu-text.more-trigger svg { color: var(--muted); }
+/* hover / 展开中：强调色淡底 + 强调色文字（图标同步亮起），与原生菜单观感一致 */
 .menu-trigger:hover,
 .menu-trigger.active {
-  background: var(--hover);
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.menu-trigger.menu-text:hover svg,
+.menu-trigger.menu-text.active svg {
   color: var(--accent);
 }
 .header-menu {

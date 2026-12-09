@@ -197,9 +197,6 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick, true));
           </button>
         </div>
       </div>
-      <span class="dirty-indicator" :class="{ on: activeTab.dirty }">
-        {{ activeTab.dirty ? t("status.dirty") : "" }}
-      </span>
     </template>
   </div>
 </template>
@@ -236,15 +233,6 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick, true));
 .fallback-indicator:hover {
   background: var(--accent-tint, var(--hover));
 }
-.dirty-indicator {
-  display: inline-block;
-  min-width: 52px;
-  text-align: right;
-}
-.dirty-indicator.on {
-  color: var(--accent);
-}
-
 /* 编码下拉：状态栏在窗口底部，菜单向上展开 */
 .encoding-select {
   position: relative;

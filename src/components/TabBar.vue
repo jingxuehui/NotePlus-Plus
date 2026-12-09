@@ -258,12 +258,14 @@ function toggleTabWrap() {
   font-size: 12px;
   flex-shrink: 0;
   transition: background 0.15s, color 0.15s;
+  /* 主题若定义了标签底色则用之，否则沿用透明/通用色 */
+  background: var(--tab-inactive-bg, transparent);
 }
 .tab-item:hover {
-  background: var(--hover);
+  background: var(--tab-hover-bg, var(--hover));
 }
 .tab-item.active {
-  background: var(--panel);
+  background: var(--tab-active-bg, var(--panel));
   color: var(--text);
   box-shadow: inset 0 -2px 0 var(--accent);
 }
@@ -397,7 +399,7 @@ function toggleTabWrap() {
   display: flex;
   align-items: flex-start;
   flex-shrink: 0;
-  background: var(--chrome);
+  background: var(--tabbar, var(--chrome));
   border-bottom: 1px solid var(--border);
 }
 .tab-bar .tab-strip {
@@ -430,7 +432,7 @@ function toggleTabWrap() {
 }
 
 .tab-strip {
-  background: var(--chrome);
+  background: var(--tabbar, var(--chrome));
 }
 
 /* ===== 多行平铺：标签换行堆叠，最多约 4 行，超出后纵向滚动 ===== */
@@ -470,15 +472,15 @@ body.layout-modern .tab-item {
   border: 1px solid var(--muted);
   border-radius: calc(var(--ui-radius, 6px) + 4px);
   padding: 0 8px 0 10px;
-  background: var(--panel-2);
+  background: var(--tab-inactive-bg, var(--panel-2));
   color: var(--muted);
   box-shadow: none;
 }
 body.layout-modern .tab-item:hover {
-  background: var(--hover);
+  background: var(--tab-hover-bg, var(--hover));
 }
 body.layout-modern .tab-item.active {
-  background: var(--accent-tint);
+  background: var(--tab-active-bg, var(--accent-tint));
   border-color: var(--accent-edge);
   color: var(--text);
   box-shadow: none;

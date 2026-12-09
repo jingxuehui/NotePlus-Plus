@@ -56,13 +56,14 @@ export function darkTheme(): Extension {
         ".cm-gutters": {
           // 行号区比编辑区略深，右侧一条浅分隔线贯穿到底部（均随强调色变化）
           backgroundColor: "var(--gutter)",
-          color: "#5c6370",
+          color: "var(--muted)",
           border: "none",
           borderRight: "1px solid var(--border)",
           height: "100%",
         },
+        // 当前行行号槽与文本行同用低透明强调色，避免行号列出现色块断层
         ".cm-activeLineGutter": {
-          backgroundColor: "var(--editor-hover)",
+          backgroundColor: "var(--active-line)",
           color: "var(--text)",
         },
         ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 16px" },
@@ -142,12 +143,13 @@ export function lightTheme(): Extension {
         ".cm-gutters": {
           // 行号区比编辑区略深，右侧一条浅分隔线贯穿到底部（均随强调色变化）
           backgroundColor: "var(--gutter)",
-          color: "#9aa2ad",
+          color: "var(--muted)",
           border: "none",
           borderRight: "1px solid var(--border)",
           height: "100%",
         },
-        ".cm-activeLineGutter": { backgroundColor: "var(--editor-bg-2)", color: "var(--text)" },
+        // 同深色主题：行号槽与文本行共用淡强调色，不再出现近白色块
+        ".cm-activeLineGutter": { backgroundColor: "var(--active-line)", color: "var(--text)" },
         ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 16px" },
         ".np-match": {
           backgroundColor: "rgba(240, 165, 30, 0.52)",

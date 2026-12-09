@@ -32,39 +32,23 @@ const navItems: { key: SectionKey; label: string }[] = [
 const section = ref<SectionKey>("appearance");
 const search = ref("");
 
-// 配色主题：14 套主题（原生 select 的 option 无法渲染彩色圆点）
+// 配色主题：系统默认 + 5 套编辑器风格（原生 select 的 option 无法渲染彩色圆点）
 const ACCENT_LABELS: Record<AccentName, string> = {
   system: "accent.system",
-  pearl: "accent.pearl",
-  mist: "accent.mist",
-  graphite: "accent.graphite",
-  cobalt: "accent.cobalt",
-  sage: "accent.sage",
-  amber: "accent.amber",
-  blush: "accent.blush",
   vscode: "VS Code",
   idea: "IntelliJ IDEA",
   xcode: "Xcode",
   jetbrains: "JetBrains",
   cursor: "Cursor",
-  claude: "Claude",
 };
 // 配色预览色
 const ACCENT_PREVIEW: Record<AccentName, string> = {
   system: "#8ba3b8",
-  pearl: "#ffffff",
-  mist: "#e4eaf2",
-  graphite: "#d8dce4",
-  cobalt: "#d8e6f7",
-  sage: "#dbe9e2",
-  amber: "#f4e4b8",
-  blush: "#f4d9e6",
   vscode: "#007acc",
   idea: "#4b6eaf",
   xcode: "#0a84ff",
   jetbrains: "#7b61ff",
   cursor: "#6ba4ff",
-  claude: "#c47a50",
 };
 const accentOptions = computed(() =>
   (Object.keys(ACCENT_LABELS) as AccentName[]).map((key) => ({

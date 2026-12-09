@@ -8,19 +8,11 @@ export type ThemeMode = "dark" | "light";
 export type ThemeChoice = "dark" | "light" | "system";
 export type AccentName =
   | "system"
-  | "pearl"
-  | "mist"
-  | "graphite"
-  | "cobalt"
-  | "sage"
-  | "amber"
-  | "blush"
   | "vscode"
   | "idea"
   | "xcode"
   | "jetbrains"
-  | "cursor"
-  | "claude";
+  | "cursor";
 export type RadiusName = "none" | "small" | "large";
 export type IconStyle = "default" | "black";
 
@@ -97,9 +89,13 @@ export interface Settings {
 const STORAGE_KEY = "noteplus.settings";
 /** 已完整实现的语言；旧配置中的其它语言值自动回退到默认语言 */
 const SUPPORTED_LANGUAGES = ["en-US", "zh-CN", "zh-TW"];
+/** 现存配色主题清单（需在 ACCENTS 初始化前可用，供 normalizeLoaded 校验） */
+const ACCENT_NAMES: AccentName[] = ["system", "vscode", "idea", "xcode", "jetbrains", "cursor"];
 
 function normalizeLoaded(s: Settings): Settings {
   if (!SUPPORTED_LANGUAGES.includes(s.language)) s.language = DEFAULT_SETTINGS.language;
+  // 已下线的配色主题（旧配置里保存过）回退到系统默认
+  if (!ACCENT_NAMES.includes(s.accent)) s.accent = DEFAULT_SETTINGS.accent;
   if (!Number.isFinite(s.sidebarWidth)) s.sidebarWidth = DEFAULT_SETTINGS.sidebarWidth;
   s.sidebarWidth = Math.min(480, Math.max(180, Math.round(s.sidebarWidth)));
   return s;
@@ -114,7 +110,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sidebarVisible: true,
   sidebarWidth: 240,
   language: "zh-CN",
-  accent: "cobalt",
+  accent: "system",
   zoom: 100,
   fontSmoothing: true,
   uiFont: "system",
@@ -197,9 +193,9 @@ function load(): Settings {
         delete saved.keepInDock;
       }
       const legacyAccents: Record<string, AccentName> = {
-        blue: "cobalt",
+        blue: "system",
         indigo: "jetbrains",
-        teal: "sage",
+        teal: "system",
       };
       if (saved.accent && legacyAccents[saved.accent]) {
         saved.accent = legacyAccents[saved.accent];
@@ -261,21 +257,13 @@ function accentColors(dark: string, light: string): AccentColors {
 }
 
 export const ACCENTS: Record<AccentName, AccentColors> = {
-  // 系统默认：与平台无关的系统蓝强调色，搭配中性灰面板（见 THEME_PALETTES.system）
-  system: accentColors("#4fc3ff", "#0a84ff"),
-  pearl: accentColors("#e8f1fa", "#0b6cb5"),
-  mist: accentColors("#a9c4e2", "#37618f"),
-  graphite: accentColors("#b7bdc9", "#4a5261"),
-  cobalt: accentColors("#4fc3f7", "#0b6cb5"),
-  sage: accentColors("#7fd6ad", "#2b7a5b"),
-  amber: accentColors("#f0bc63", "#a86a12"),
-  blush: accentColors("#f0a4c4", "#a83a6b"),
+  // 系统默认：冷调系统蓝强调色，搭配蓝灰色板（见 THEME_PALETTES.system）
+  system: accentColors("#5b9cff", "#2f6fd0"),
   vscode: accentColors("#4fc1ff", "#007acc"),
   idea: accentColors("#9bb7ee", "#4b6eaf"),
   xcode: accentColors("#5ab4ff", "#0a84ff"),
   jetbrains: accentColors("#b3a1ff", "#7b61ff"),
   cursor: accentColors("#9cc8ff", "#4c8fe0"),
-  claude: accentColors("#e0a37d", "#b5653d"),
 };
 
 /** 十六进制颜色混合：把强调色按 amount 比例混入基础色（WKWebView 不支持 color-mix，故手动算） */
@@ -304,41 +292,26 @@ interface SurfacePalette {
   muted: string;
   sidebar: string;
   primary: string;
+  /** 标签栏底色（缺省用 --chrome） */
+  tabbar?: string;
+  /** 标签页选中/未选中/悬停底色（缺省沿用强调色淡底 / panel-2 / hover） */
+  tabActive?: string;
+  tabInactive?: string;
+  tabHover?: string;
 }
 
 export const THEME_PALETTES: Record<AccentName, { light: SurfacePalette; dark: SurfacePalette }> = {
-  // 系统默认：中性系统灰，强调色仅在少数控件点亮（贴近 macOS/Windows 原生观感）
+  // 系统默认：冷调蓝灰。资源管理器/状态栏/标题栏/工具栏共用 bg，编辑器行号列 gutter、
+  // 编辑器内容 editor、标签栏 panel2，标签页三态与底部容器单独给值（tabActive/tabInactive/tabHover/panel）
   system: {
-    light: { bg: "#e9ecef", panel: "#ffffff", panel2: "#f2f3f5", hover: "#e5e7ea", border: "#cdd1d6", gutter: "#eceff1", editor: "#ffffff", text: "#1c1e21", muted: "#626a73", sidebar: "#f4f5f7", primary: "#0a84ff" },
-    dark: { bg: "#212327", panel: "#242629", panel2: "#2d3034", hover: "#363a3f", border: "#5a6169", gutter: "#191b1e", editor: "#1e2023", text: "#d7d9dc", muted: "#969ba1", sidebar: "#1d1f22", primary: "#4fc3ff" },
-  },
-  pearl: {
-    light: { bg: "#ecf0f5", panel: "#ffffff", panel2: "#edf1f6", hover: "#e2e9f2", border: "#d0d7e0", gutter: "#e5eaf1", editor: "#ffffff", text: "#282c34", muted: "#68717e", sidebar: "#eff2f6", primary: "#2e5fa6" },
-    dark: { bg: "#272b31", panel: "#26292e", panel2: "#2f333a", hover: "#373c45", border: "#68707e", gutter: "#1b1e22", editor: "#212429", text: "#caced6", muted: "#9299a4", sidebar: "#22252a", primary: "#9db1cd" },
-  },
-  mist: {
-    light: { bg: "#ecf0f5", panel: "#ffffff", panel2: "#edf1f6", hover: "#e2e9f2", border: "#d0d7e0", gutter: "#e5eaf1", editor: "#ffffff", text: "#282c34", muted: "#68717e", sidebar: "#eff2f6", primary: "#2e5fa6" },
-    dark: { bg: "#272b31", panel: "#26292e", panel2: "#2f333a", hover: "#373c45", border: "#68707e", gutter: "#1b1e22", editor: "#212429", text: "#caced6", muted: "#9299a4", sidebar: "#22252a", primary: "#9db1cd" },
-  },
-  graphite: {
-    light: { bg: "#e8ecf2", panel: "#ffffff", panel2: "#eef0f4", hover: "#e2e6ec", border: "#d2d7e0", gutter: "#e0e5ed", editor: "#ffffff", text: "#2a2d33", muted: "#6a707b", sidebar: "#ebeef3", primary: "#48505d" },
-    dark: { bg: "#26292f", panel: "#26282d", panel2: "#2f3239", hover: "#373a42", border: "#686e7a", gutter: "#1b1d21", editor: "#202227", text: "#c6c9cf", muted: "#9096a0", sidebar: "#212328", primary: "#aeb5c0" },
-  },
-  cobalt: {
-    light: { bg: "#e4ecf7", panel: "#ffffff", panel2: "#e8f0fa", hover: "#d8e5f6", border: "#c8d4e5", gutter: "#dae5f3", editor: "#ffffff", text: "#202b3a", muted: "#606f82", sidebar: "#e8eff8", primary: "#2b63b7" },
-    dark: { bg: "#202836", panel: "#1f2633", panel2: "#2b3546", hover: "#313e52", border: "#657790", gutter: "#161c26", editor: "#1b222e", text: "#c6cfdb", muted: "#8f9bab", sidebar: "#1c2330", primary: "#89addf" },
-  },
-  sage: {
-    light: { bg: "#e7efeb", panel: "#ffffff", panel2: "#e9f1ed", hover: "#dbeae3", border: "#cbd9d3", gutter: "#dde9e3", editor: "#ffffff", text: "#24302b", muted: "#61716a", sidebar: "#ebf2ee", primary: "#3a7b6a" },
-    dark: { bg: "#222d29", panel: "#222b28", panel2: "#2c3935", hover: "#32413c", border: "#647a71", gutter: "#181f1d", editor: "#1d2623", text: "#c6d0cc", muted: "#8f9d97", sidebar: "#1e2724", primary: "#8ab8a9" },
-  },
-  amber: {
-    light: { bg: "#f4e9cb", panel: "#fffffa", panel2: "#f7eed5", hover: "#efdbae", border: "#e0cfa8", gutter: "#ebdbb5", editor: "#fffffa", text: "#383020", muted: "#7b6946", sidebar: "#f7eed5", primary: "#955f1c" },
-    dark: { bg: "#302b21", panel: "#2d2920", panel2: "#3b3528", hover: "#473d2b", border: "#81704d", gutter: "#201d17", editor: "#27241c", text: "#d9d0bc", muted: "#a3967b", sidebar: "#29251d", primary: "#d5a94b" },
-  },
-  blush: {
-    light: { bg: "#f6e6ee", panel: "#ffffff", panel2: "#f6e8ef", hover: "#efd5e2", border: "#e2cad6", gutter: "#edd8e3", editor: "#ffffff", text: "#3d3038", muted: "#7e6273", sidebar: "#f8eaf1", primary: "#b8567b" },
-    dark: { bg: "#372c34", panel: "#342a31", panel2: "#43343e", hover: "#523b48", border: "#8b6c7c", gutter: "#251e23", editor: "#2c242a", text: "#ddcdd6", muted: "#a68c9a", sidebar: "#2f262d", primary: "#e2a0b8" },
+    light: {
+      bg: "#e5ebf5", panel: "#f5f7fe", panel2: "#f7f9ff", hover: "#d8dff0", border: "#d9e4f5", gutter: "#dfe6f3", editor: "#f5f9ff", text: "#1d2939", muted: "#64748b", sidebar: "#e5ebf5", primary: "#2f6fd0",
+      tabbar: "#f7f9ff", tabActive: "#d9e7ff", tabInactive: "#e4eaf6", tabHover: "#d8dff0",
+    },
+    dark: {
+      bg: "#1c2943", panel: "#232d42", panel2: "#212c42", hover: "#2f4467", border: "#2a3c5e", gutter: "#243753", editor: "#313e53", text: "#d9e2f2", muted: "#8fa2c4", sidebar: "#1c2943", primary: "#5b9cff",
+      tabbar: "#212c42", tabActive: "#204277", tabInactive: "#293a57", tabHover: "#2f4467",
+    },
   },
   vscode: {
     light: { bg: "#dddddd", panel: "#ffffff", panel2: "#f3f3f3", hover: "#e5f1fb", border: "#e0e0e0", gutter: "#e5e5e5", editor: "#ffffff", text: "#333333", muted: "#6a6a6a", sidebar: "#f3f3f3", primary: "#007acc" },
@@ -360,10 +333,6 @@ export const THEME_PALETTES: Record<AccentName, { light: SurfacePalette; dark: S
     light: { bg: "#f2f3f5", panel: "#ffffff", panel2: "#eff1f5", hover: "#deebff", border: "#d5dae2", gutter: "#e4e8ef", editor: "#ffffff", text: "#1f242d", muted: "#656f7e", sidebar: "#f4f5f7", primary: "#3b82f6" },
     dark: { bg: "#1b1e27", panel: "#151821", panel2: "#1b1e27", hover: "#1f3352", border: "#525b6f", gutter: "#0b0d14", editor: "#0f111a", text: "#d5d7de", muted: "#8e95a4", sidebar: "#151821", primary: "#6ba4ff" },
   },
-  claude: {
-    light: { bg: "#f1e7db", panel: "#fffdf8", panel2: "#f2e7db", hover: "#ead8c6", border: "#ddcdbb", gutter: "#e6d8c7", editor: "#fffdf8", text: "#332b23", muted: "#756251", sidebar: "#efe7dc", primary: "#b86b3c" },
-    dark: { bg: "#312d28", panel: "#2a2723", panel2: "#37312b", hover: "#44382f", border: "#7f6c5b", gutter: "#1b1917", editor: "#211f1c", text: "#d8d0c4", muted: "#a39686", sidebar: "#2a2723", primary: "#d28a5f" },
-  },
 };
 
 /** 把一组设置应用到界面（支持设置弹框的实时预览） */
@@ -376,11 +345,11 @@ export function applyVisual(s: Settings) {
   body.classList.toggle("layout-modern", s.layout === "modern");
   body.classList.toggle("tab-wrap", s.tabOverflow === "wrap");
 
-  const accent = ACCENTS[s.accent] ?? ACCENTS.cobalt;
+  const accent = ACCENTS[s.accent] ?? ACCENTS.system;
   const light = s.theme === "light";
   const accentHex = light ? accent.light : accent.dark;
   // 而不是把高饱和强调色混进固定中性灰——主题色调干净、彼此差异明显
-  const p = (THEME_PALETTES[s.accent] ?? THEME_PALETTES.cobalt)[light ? "light" : "dark"];
+  const p = (THEME_PALETTES[s.accent] ?? THEME_PALETTES.system)[light ? "light" : "dark"];
   // 磨砂玻璃：UI 变量带 alpha，让窗口底层的原生毛玻璃透出来；
   // 编辑器内部使用同色但实色的 --editor-* 变量，视觉保持原样
   const glass = (hex: string, alpha: string) => `${hex}${alpha}`;
@@ -418,6 +387,11 @@ export function applyVisual(s: Settings) {
     ["--editor-bg", p.editor],
     ["--editor-bg-2", p.panel2],
     ["--editor-hover", p.hover],
+    // 标签栏/标签页专用色：仅部分主题给出精确值，其余置空以回退到通用变量
+    ["--tabbar", p.tabbar ?? ""],
+    ["--tab-active-bg", p.tabActive ?? ""],
+    ["--tab-inactive-bg", p.tabInactive ?? ""],
+    ["--tab-hover-bg", p.tabHover ?? ""],
     ["--glass-wash", `radial-gradient(130% 110% at 6% -12%, ${wash}${light ? "66" : "59"} 0%, transparent 62%), radial-gradient(120% 100% at 100% 112%, ${wash}${light ? "40" : "3d"} 0%, transparent 60%)`],
     ["--ui-radius", s.radius === "none" ? "0px" : s.radius === "large" ? "12px" : "6px"],
   ];
