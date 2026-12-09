@@ -53,7 +53,8 @@ function rank<T>(items: T[], text: (item: T) => string, extra: (item: T) => stri
 
 const commandResults = computed<PaletteCommand[]>(() =>
   rank(
-    paletteCommands,
+    // 仅展示主页快捷键列表；标题栏菜单专用命令（hideInPalette）不出现
+    paletteCommands.filter((c) => !c.hideInPalette),
     (c) => c.title,
     // 搜索文本同时包含两种平台的快捷键写法，便于按 Ctrl/⌘ 搜索
     (c) => `${c.group} ${c.keywords ?? ""} ${c.shortcut ?? ""} ${c.shortcut ? convertShortcut(c.shortcut) : ""}`,
@@ -134,7 +135,10 @@ onBeforeUnmount(() => {
               <span class="palette-item-title">{{ cmd.title }}</span>
               <span class="palette-item-group">{{ cmd.group }}</span>
             </div>
-            <span v-if="cmd.shortcut" class="palette-item-shortcut" :title="convertShortcut(cmd.shortcut)">
+            <span v-if="cmd.keyLabel" class="palette-item-shortcut">
+              <kbd class="sc-key wide">{{ t(cmd.keyLabel) }}</kbd>
+            </span>
+            <span v-else-if="cmd.shortcut" class="palette-item-shortcut" :title="convertShortcut(cmd.shortcut)">
               <template v-for="(group, gi) in shortcutKeys(cmd.shortcut)" :key="gi">
                 <span v-if="gi > 0" class="sc-group-sep">/</span>
                 <template v-for="(key, ki) in group" :key="ki">
@@ -298,6 +302,10 @@ onBeforeUnmount(() => {
 
 .sc-key.sym {
   font-size: 14px;
+}
+
+.sc-key.wide {
+  padding: 0 8px;
 }
 
 .sc-key.sym.shift {

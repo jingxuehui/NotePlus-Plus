@@ -25,7 +25,7 @@ import { notify } from "@/stores/toast";
 import { t } from "@/i18n";
 import { dirName, normalizePath } from "@/utils/path";
 import TreeItem from "./TreeItem.vue";
-import FileTypeIcon from "./FileTypeIcon.vue";
+import FileDocIcon from "./FileDocIcon.vue";
 
 const emit = defineEmits<{ "close-folder": [] }>();
 
@@ -279,11 +279,15 @@ async function deleteSelected() {
   }
 }
 
-/** 按路径稳定分配区分色：关闭某个文件夹后其它文件夹颜色不变 */
+/** 区分色色板数量（与 style.css 中 --workspace-1..6 对应） */
+const TINT_COUNT = 6;
+/**
+ * 按根文件夹的打开顺序分配区分色：第 N 个文件夹固定第 N 种颜色，
+ * 移除某个根后其余根自动重排（与参考实现的 rebuildRootColors 一致）。
+ */
 function workspaceIndex(path: string): number {
-  let hash = 0;
-  for (let i = 0; i < path.length; i++) hash = (hash * 31 + path.charCodeAt(i)) >>> 0;
-  return (hash % 20) + 1;
+  const i = treeState.roots.indexOf(path);
+  return ((i < 0 ? 0 : i) % TINT_COUNT) + 1;
 }
 function rootColor(path: string): string {
   return `var(--workspace-${workspaceIndex(path)})`;
@@ -393,10 +397,10 @@ function rootTint(path: string): string {
               @contextmenu.prevent="onContextMenu(node, $event)"
             >
               <span class="search-row-icon">
-                <svg v-if="node.is_dir" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
+                <svg v-if="node.is_dir" class="search-dir-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
                   <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
                 </svg>
-                <FileTypeIcon v-else :path="node.path" :name="node.name" :size="14" />
+                <FileDocIcon v-else :size="14" />
               </span>
               <span class="search-row-main">
                 <span class="search-row-name">{{ node.name }}</span>
@@ -414,7 +418,7 @@ function rootTint(path: string): string {
                 @click="openSearchResult(file)"
                 @contextmenu.prevent="onContextMenu(file, $event)"
               >
-                <span class="search-row-icon"><FileTypeIcon :path="file.path" :name="file.name" :size="13" /></span>
+                <span class="search-row-icon"><FileDocIcon :size="13" /></span>
                 <span class="search-row-main">
                   <span class="search-row-name">{{ file.name }}</span>
                   <span class="search-row-path">{{ file.path.slice(node.path.length + 1) }}</span>
@@ -624,7 +628,8 @@ function rootTint(path: string): string {
   color: var(--muted);
   font-size: 10px;
 }
-.search-row-icon svg:first-child { color: var(--accent); }
+.search-row-icon .search-dir-icon { color: var(--accent); }
+.search-row-icon .doc-icon { color: var(--muted); }
 .search-row-chevron {
   margin-left: auto;
   color: var(--muted);

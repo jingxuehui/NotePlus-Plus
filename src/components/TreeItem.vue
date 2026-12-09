@@ -13,7 +13,7 @@ import {
 } from "@/stores/filetree";
 import { tabsState, activeTab, openPath } from "@/stores/tabs";
 import { t } from "@/i18n";
-import FileTypeIcon from "./FileTypeIcon.vue";
+import FileDocIcon from "./FileDocIcon.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -30,8 +30,13 @@ const emit = defineEmits<{
 }>();
 
 const isExpanded = computed(() => treeState.expanded.has(props.node.path));
-/** 文件夹图标颜色：跟随所属根文件夹的区分色 */
-const iconColor = computed(() => props.rootColor || "currentColor");
+/** 名称中间截断：头部可压缩并省略，尾部固定，视觉上形成“前段…后段” */
+const nameParts = computed(() => {
+  const n = props.node.name;
+  if (n.length <= 10) return { head: n, tail: "" };
+  const cut = n.length - Math.min(6, Math.floor(n.length * 0.35));
+  return { head: n.slice(0, cut), tail: n.slice(cut) };
+});
 const isOpenInTab = computed(() =>
   tabsState.tabs.some((t) => t.path === props.node.path)
 );
@@ -73,47 +78,40 @@ function onClick() {
         'root-row': depth === 0,
         'context-selected': isContextSelected,
       }"
-      :style="{
-        paddingLeft: depth * 1.125 + 0.75 + 'rem',
-        ...(depth === 0 && props.rootColor ? { borderLeft: `3px solid ${props.rootColor}` } : {}),
-      }"
+      :style="{ paddingLeft: depth * 0.875 + 0.55 + 'rem' }"
       @click="onClick"
       @contextmenu.prevent="emit('contextmenu', node, $event)"
       @keydown.f2.prevent="startInlineRename(node.path, node.name)"
       tabindex="0"
     >
+      <!-- 根文件夹左侧色条：3×16、圆角 1.5、垂直居中，颜色与文件夹图标一致 -->
+      <span v-if="depth === 0" class="root-accent" :style="{ background: rootColor }"></span>
       <span class="chevron" :class="{ expanded: isExpanded }" v-if="node.is_dir">
         <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <path d="m6 4 4 4-4 4" />
         </svg>
       </span>
       <span class="icon" v-else></span>
-      <!-- 根文件夹：实色填充（展开为开口样式）；子文件夹：线框描边，均沿用所属根的颜色 -->
+      <!-- 根文件夹：实心填充；子文件夹：轮廓描边取强调色；文件：灰色文档轮廓 -->
       <svg
         v-if="node.is_dir && depth === 0"
         class="node-icon icon-root"
         viewBox="0 0 16 16"
-        :fill="iconColor"
+        :fill="rootColor"
       >
-        <template v-if="isExpanded">
-          <path d="M1.5 11.6 3.06 7.3A1.3 1.3 0 0 1 4.28 6.5H15l-1.86 5.1a1.3 1.3 0 0 1-1.22.9H2.63a1.3 1.3 0 0 1-1.13-1.9z" />
-          <path d="M1.5 11.5V4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v1H4.4a1.3 1.3 0 0 0-1.22.86L1.9 9.9 1.5 11.5z" opacity="0.45" />
-        </template>
-        <template v-else>
-          <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
-        </template>
+        <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
       </svg>
       <svg
         v-else-if="node.is_dir"
         class="node-icon icon-dir"
         viewBox="0 0 16 16"
         fill="none"
-        :stroke="iconColor"
+        stroke="currentColor"
         stroke-width="1.4"
       >
         <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
       </svg>
-      <FileTypeIcon v-else class="node-icon icon-file" :path="node.path" :name="node.name" :size="14" />
+      <FileDocIcon v-else class="node-icon icon-file" :size="14" />
       <input
         v-if="isRenaming"
         :ref="setInlineInputRef"
@@ -126,8 +124,10 @@ function onClick() {
         @keydown.esc.prevent="cancelInline"
         @blur="commitInlineRename(node.path)"
       />
-      <span v-else class="name" :class="{ 'dir-name': node.is_dir, 'root-name': depth === 0 && !!rootColor }">{{ node.name }}</span>
-      <span class="size" v-if="!node.is_dir && node.size != null && node.size < 1024 * 512">
+      <span v-else class="name" :class="{ 'root-name': depth === 0 && !!rootColor }">
+        <span class="name-head">{{ nameParts.head }}</span><span v-if="nameParts.tail" class="name-tail">{{ nameParts.tail }}</span>
+      </span>
+      <span class="size" v-if="!node.is_dir && node.size != null">
         {{ formatSize(node.size) }}
       </span>
       <span
@@ -160,7 +160,7 @@ function onClick() {
         >
           <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l1.5 1.5H13A1.5 1.5 0 0 1 14.5 5.5v6A1.5 1.5 0 0 1 13 13H3A1.5 1.5 0 0 1 1.5 11.5V4z" />
         </svg>
-        <FileTypeIcon v-else class="node-icon" :path="''" :name="inlineValue || 'new'" :size="13" />
+        <FileDocIcon v-else class="node-icon" :size="13" />
         <input
           :ref="setInlineInputRef"
           v-model="inlineValue"
@@ -197,14 +197,16 @@ function onClick() {
 <style scoped>
 /* 全部尺寸使用 rem，随设置中的界面缩放联动（1rem = 16px × zoom） */
 .tree-row {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  height: 1.75rem;
-  padding-right: 0.625rem;
+  gap: 0.4rem;
+  /* 参考实现行高 26pt、每级缩进 14pt */
+  height: 1.625rem;
+  padding-right: 0.55rem;
   cursor: pointer;
   color: var(--text);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   white-space: nowrap;
   overflow: hidden;
   transition: background 0.1s;
@@ -212,15 +214,35 @@ function onClick() {
 .tree-row:hover {
   background: var(--hover);
 }
+/* 根文件夹名：12.5pt semibold；子文件夹与文件为 12pt 常规 */
 .root-name {
   font-weight: 600;
+  font-size: 0.78rem;
 }
-/* 文件夹名称统一加粗，文件保持常规字重 */
-.dir-name {
-  font-weight: 600;
+/* 根文件夹左侧色条：x=1、宽 3、高 16、圆角 1.5、垂直居中 */
+.root-accent {
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  border-radius: 1.5px;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
-.tree-row.active {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+/* 选中行：内缩圆角底色 + 强调色描边（参考实现 inset 6/2、圆角 5、1px 描边） */
+.tree-row.active::after {
+  content: "";
+  position: absolute;
+  inset: 2px 6px;
+  border-radius: 5px;
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px var(--accent-edge, var(--accent));
+  pointer-events: none;
+}
+.tree-row.active > * {
+  position: relative;
+  z-index: 1;
 }
 .tree-row.opened .name {
   color: var(--accent);
@@ -259,20 +281,38 @@ function onClick() {
 .node-icon.icon-dir {
   width: 0.875rem;
   height: 0.875rem;
+  /* 子文件夹轮廓沿用强调色 */
+  color: var(--accent);
 }
 .node-icon.icon-file {
   width: 0.875rem !important;
   height: 0.875rem !important;
+  color: var(--muted);
 }
+/* 名称中间截断：头部可压缩并省略，尾部固定 */
 .name {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+.name-head {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name-tail {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 .size {
   margin-left: auto;
-  font-size: 0.65rem;
+  padding-left: 0.35rem;
+  font-size: 0.655rem;
   color: var(--muted);
-  opacity: 0.7;
+  opacity: 0.75;
+  flex-shrink: 0;
 }
 .inline-name-input {
   flex: 1;

@@ -58,9 +58,11 @@ import {
   editorCut,
   editorCopy,
   editorPaste,
+  editorToggleComment,
 } from "./editor/actions";
 import { printDocument } from "./editor/print";
 import { formatDocument } from "./editor/format";
+import { SHORTCUTS } from "./data/shortcuts";
 import { isMac, isWindows } from "./utils/platform";
 
 // ---------- 启动画面：HTML 首屏 splash 由 main.ts 管理，会话恢复完成后淡出 ----------
@@ -200,29 +202,76 @@ async function closeFolder() {
   closeAllRoots();
 }
 
-// ---------- 命令面板：注册可用操作 ----------
+// ---------- 命令面板：内容与主页（欢迎页）快捷键列表一致，共用 SHORTCUTS 数据 ----------
+/** 主页快捷键 → 对应操作（与 onKeydown 中的按键行为一致） */
+const shortcutRun: Record<string, () => void | Promise<void>> = {
+  "sc.new": () => { void newTab(); },
+  "sc.open": () => openWithDialog(),
+  "sc.openFolder": () => openFolder(),
+  "sc.save": () => { if (activeTab.value) void saveTab(activeTab.value); },
+  "sc.saveAll": () => saveAll(),
+  "sc.closeTab": () => { if (tabsState.activeId !== null) requestClose(tabsState.activeId); },
+  "sc.findWindow": () => openFindWindow(),
+  "sc.commandPalette": () => togglePalette(true),
+  "sc.sidebar": () => { settings.sidebarVisible = !settings.sidebarVisible; },
+  "sc.comment": () => editorToggleComment(),
+  "sc.format": () => formatDocument(),
+  "sc.zoom": () => zoomIn(),
+  "sc.settings": () => toggleSettings(),
+  "sc.drag": () => {},
+};
+
+/** 主页快捷键的英文搜索别名 */
+const shortcutKeywords: Record<string, string> = {
+  "sc.new": "new file 新建",
+  "sc.open": "open 打开",
+  "sc.openFolder": "open folder 打开文件夹",
+  "sc.save": "save 保存",
+  "sc.saveAll": "save all 全部保存",
+  "sc.closeTab": "close tab 关闭",
+  "sc.findWindow": "find 查找",
+  "sc.commandPalette": "command palette 命令面板",
+  "sc.sidebar": "sidebar 侧边栏",
+  "sc.comment": "comment 注释",
+  "sc.format": "format json 格式化",
+  "sc.zoom": "zoom 字号",
+  "sc.settings": "settings 设置",
+  "sc.drag": "drag 拖拽",
+};
+
 const MOD = isMac ? "⌘" : "Ctrl+";
 registerCommands([
-  { id: "file.new", title: t("palette.cmd.newFile"), group: t("palette.groupFile"), shortcut: "⌘N", keywords: "new untitled", run: () => newTab() },
-  { id: "file.open", title: t("palette.cmd.openFile"), group: t("palette.groupFile"), shortcut: "⌘O", keywords: "open file", run: () => openWithDialog() },
-  { id: "file.openFolder", title: t("palette.cmd.openFolder"), group: t("palette.groupFile"), shortcut: "⇧⌘O", keywords: "folder workspace", run: () => openFolder() },
-  { id: "file.save", title: t("palette.cmd.save"), group: t("palette.groupFile"), shortcut: "⌘S", keywords: "save", run: () => { if (activeTab.value) saveTab(activeTab.value); } },
-  { id: "file.saveAs", title: t("palette.cmd.saveAs"), group: t("palette.groupFile"), shortcut: "⇧⌘S", keywords: "save as", run: () => { if (activeTab.value) saveTabAs(activeTab.value); } },
-  { id: "file.saveAll", title: t("palette.cmd.saveAll"), group: t("palette.groupFile"), shortcut: "⌥⌘S", keywords: "save all", run: () => saveAll() },
-  { id: "file.print", title: t("palette.cmd.print"), group: t("palette.groupFile"), shortcut: `${MOD}P`, keywords: "print 打印", separatorBefore: true, run: () => printDocument() },
-  { id: "edit.undo", title: t("palette.cmd.undo"), group: t("palette.groupEdit"), shortcut: `${MOD}Z`, keywords: "undo", run: () => editorUndo() },
-  { id: "edit.redo", title: t("palette.cmd.redo"), group: t("palette.groupEdit"), shortcut: isMac ? "⇧⌘Z" : "Ctrl+Shift+Z", keywords: "redo", run: () => editorRedo() },
-  { id: "edit.cut", title: t("palette.cmd.cut"), group: t("palette.groupEdit"), shortcut: `${MOD}X`, keywords: "cut", separatorBefore: true, run: () => { void editorCut(); } },
-  { id: "edit.copy", title: t("palette.cmd.copy"), group: t("palette.groupEdit"), shortcut: `${MOD}C`, keywords: "copy", run: () => { void editorCopy(); } },
-  { id: "edit.paste", title: t("palette.cmd.paste"), group: t("palette.groupEdit"), shortcut: `${MOD}V`, keywords: "paste", run: () => { void editorPaste(); } },
-  { id: "edit.find", title: t("palette.cmd.find"), group: t("palette.groupEdit"), shortcut: `${MOD}F`, keywords: "find search replace", separatorBefore: true, run: () => openFindWindow() },
-  { id: "edit.replace", title: t("palette.cmd.replace"), group: t("palette.groupEdit"), keywords: "replace 替换", run: () => openReplaceWindow() },
-  { id: "edit.formatJson", title: t("palette.cmd.formatJson"), group: t("palette.groupEdit"), shortcut: "⇧⌥F", keywords: "format json pretty", separatorBefore: true, run: () => formatDocument() },
-  { id: "view.zoomIn", title: t("palette.cmd.zoomIn"), group: t("palette.groupView"), shortcut: isMac ? "⌘=" : "Ctrl+=", keywords: "zoom in 放大", run: () => zoomIn() },
-  { id: "view.zoomOut", title: t("palette.cmd.zoomOut"), group: t("palette.groupView"), shortcut: `${MOD}-`, keywords: "zoom out 缩小", run: () => zoomOut() },
-  { id: "view.wordWrap", title: t("palette.cmd.wordWrap"), group: t("palette.groupView"), keywords: "word wrap 自动换行", checked: () => settings.wordWrap, run: () => { settings.wordWrap = !settings.wordWrap; } },
-  { id: "view.indentGuides", title: t("palette.cmd.indentGuides"), group: t("palette.groupView"), keywords: "indent guides 缩进参考线", separatorBefore: true, checked: () => settings.indentGuides, run: () => { settings.indentGuides = !settings.indentGuides; } },
-  { id: "palette.commands", title: t("palette.cmd.commandPalette"), group: t("palette.groupView"), shortcut: "⇧⌘P", keywords: "command palette", run: () => togglePalette(true) },
+  // 标题栏菜单专用命令：不在命令面板中展示（hideInPalette）
+  { id: "file.new", title: t("palette.cmd.newFile"), group: t("palette.groupFile"), shortcut: "⌘N", keywords: "new untitled", hideInPalette: true, run: () => newTab() },
+  { id: "file.open", title: t("palette.cmd.openFile"), group: t("palette.groupFile"), shortcut: "⌘O", keywords: "open file", hideInPalette: true, run: () => openWithDialog() },
+  { id: "file.openFolder", title: t("palette.cmd.openFolder"), group: t("palette.groupFile"), shortcut: "⇧⌘O", keywords: "folder workspace", hideInPalette: true, run: () => openFolder() },
+  { id: "file.save", title: t("palette.cmd.save"), group: t("palette.groupFile"), shortcut: "⌘S", keywords: "save", hideInPalette: true, run: () => { if (activeTab.value) saveTab(activeTab.value); } },
+  { id: "file.saveAs", title: t("palette.cmd.saveAs"), group: t("palette.groupFile"), shortcut: "⇧⌘S", keywords: "save as", hideInPalette: true, run: () => { if (activeTab.value) saveTabAs(activeTab.value); } },
+  { id: "file.saveAll", title: t("palette.cmd.saveAll"), group: t("palette.groupFile"), shortcut: "⌥⌘S", keywords: "save all", hideInPalette: true, run: () => saveAll() },
+  { id: "file.print", title: t("palette.cmd.print"), group: t("palette.groupFile"), shortcut: `${MOD}P`, keywords: "print 打印", separatorBefore: true, hideInPalette: true, run: () => printDocument() },
+  { id: "edit.undo", title: t("palette.cmd.undo"), group: t("palette.groupEdit"), shortcut: `${MOD}Z`, keywords: "undo", hideInPalette: true, run: () => editorUndo() },
+  { id: "edit.redo", title: t("palette.cmd.redo"), group: t("palette.groupEdit"), shortcut: isMac ? "⇧⌘Z" : "Ctrl+Shift+Z", keywords: "redo", hideInPalette: true, run: () => editorRedo() },
+  { id: "edit.cut", title: t("palette.cmd.cut"), group: t("palette.groupEdit"), shortcut: `${MOD}X`, keywords: "cut", separatorBefore: true, hideInPalette: true, run: () => { void editorCut(); } },
+  { id: "edit.copy", title: t("palette.cmd.copy"), group: t("palette.groupEdit"), shortcut: `${MOD}C`, keywords: "copy", hideInPalette: true, run: () => { void editorCopy(); } },
+  { id: "edit.paste", title: t("palette.cmd.paste"), group: t("palette.groupEdit"), shortcut: `${MOD}V`, keywords: "paste", hideInPalette: true, run: () => { void editorPaste(); } },
+  { id: "edit.find", title: t("palette.cmd.find"), group: t("palette.groupEdit"), shortcut: `${MOD}F`, keywords: "find search replace", separatorBefore: true, hideInPalette: true, run: () => openFindWindow() },
+  { id: "edit.replace", title: t("palette.cmd.replace"), group: t("palette.groupEdit"), keywords: "replace 替换", hideInPalette: true, run: () => openReplaceWindow() },
+  { id: "edit.formatJson", title: t("palette.cmd.formatJson"), group: t("palette.groupEdit"), shortcut: "⇧⌥F", keywords: "format json pretty", separatorBefore: true, hideInPalette: true, run: () => formatDocument() },
+  { id: "view.zoomIn", title: t("palette.cmd.zoomIn"), group: t("palette.groupView"), shortcut: isMac ? "⌘=" : "Ctrl+=", keywords: "zoom in 放大", hideInPalette: true, run: () => zoomIn() },
+  { id: "view.zoomOut", title: t("palette.cmd.zoomOut"), group: t("palette.groupView"), shortcut: `${MOD}-`, keywords: "zoom out 缩小", hideInPalette: true, run: () => zoomOut() },
+  { id: "view.wordWrap", title: t("palette.cmd.wordWrap"), group: t("palette.groupView"), keywords: "word wrap 自动换行", checked: () => settings.wordWrap, hideInPalette: true, run: () => { settings.wordWrap = !settings.wordWrap; } },
+  { id: "view.indentGuides", title: t("palette.cmd.indentGuides"), group: t("palette.groupView"), keywords: "indent guides 缩进参考线", separatorBefore: true, checked: () => settings.indentGuides, hideInPalette: true, run: () => { settings.indentGuides = !settings.indentGuides; } },
+  { id: "palette.commands", title: t("palette.cmd.commandPalette"), group: t("palette.groupView"), shortcut: "⇧⌘P", keywords: "command palette", hideInPalette: true, run: () => togglePalette(true) },
+  // 命令面板内容：主页快捷键列表（标题/键帽/说明与欢迎页一致）
+  ...SHORTCUTS.map((s): PaletteCommand => ({
+    id: s.label,
+    title: t(s.label),
+    group: t("palette.groupShortcut"),
+    shortcut: s.k,
+    keyLabel: s.keyLabel,
+    keywords: shortcutKeywords[s.label],
+    run: shortcutRun[s.label] ?? (() => {}),
+  })),
 ] as PaletteCommand[]);
 
 // ---------- 键盘快捷键（Notepad++ 风格） ----------

@@ -1,4 +1,4 @@
-import { redo as cmRedo, undo as cmUndo } from "@codemirror/commands";
+import { redo as cmRedo, undo as cmUndo, toggleComment } from "@codemirror/commands";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { viewRef } from "./view";
 
@@ -50,5 +50,12 @@ export function editorSelectAll() {
   const view = viewRef.current;
   if (!view) return;
   view.dispatch({ selection: { anchor: 0, head: view.state.doc.length } });
+  view.focus();
+}
+
+export function editorToggleComment() {
+  const view = viewRef.current;
+  if (!view) return;
+  toggleComment(view);
   view.focus();
 }

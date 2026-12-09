@@ -1,6 +1,19 @@
 @import "tailwindcss";
 
 :root {
+  /* 多文件夹区分色：根目录图标与行首色条按打开顺序取用（6 色循环） */
+  --workspace-1: #5c80f5;
+  --workspace-2: #9e6bf0;
+  --workspace-3: #e88c38;
+  --workspace-4: #3dab6b;
+  --workspace-5: #db548c;
+  --workspace-6: #33a3c4;
+  --workspace-1-tint: #5c80f526;
+  --workspace-2-tint: #9e6bf026;
+  --workspace-3-tint: #e88c3826;
+  --workspace-4-tint: #3dab6b26;
+  --workspace-5-tint: #db548c26;
+  --workspace-6-tint: #33a3c426;
   /* 磨砂玻璃：默认回退色取自 cobalt 主题色板，运行时由 applyVisual 按当前配色整套覆盖 */
   --bg: #202836b3;
   --panel: #1f2633a6;
@@ -34,51 +47,22 @@
   --editor-bg-2: #2b3546;
   --editor-hover: #313e52;
   --gutter: #161c26;
-  /* 多文件夹区分色：根目录图标与行首色条按打开顺序取用，亮/暗主题各一套 */
-  --workspace-1: #4fc3f7;
-  --workspace-2: #81c784;
-  --workspace-3: #ffb74d;
-  --workspace-4: #ba68c8;
-  --workspace-5: #4dd0e1;
-  --workspace-6: #e57373;
-  --workspace-7: #aed581;
-  --workspace-8: #7986cb;
-  --workspace-9: #f06292;
-  --workspace-10: #4db6ac;
-  --workspace-11: #fff176;
-  --workspace-12: #9575cd;
-  --workspace-13: #ff8a65;
-  --workspace-14: #a1887f;
-  --workspace-15: #90a4ae;
-  --workspace-16: #dce775;
-  --workspace-17: #26c6da;
-  --workspace-18: #ffb300;
-  --workspace-19: #7e57c2;
-  --workspace-20: #66bb6a;
-  /* 对应淡色背景：根文件夹整行与子项 hover 使用 */
-  --workspace-1-tint: #4fc3f738;
-  --workspace-2-tint: #81c78438;
-  --workspace-3-tint: #ffb74d38;
-  --workspace-4-tint: #ba68c838;
-  --workspace-5-tint: #4dd0e138;
-  --workspace-6-tint: #e5737338;
-  --workspace-7-tint: #aed58138;
-  --workspace-8-tint: #7986cb38;
-  --workspace-9-tint: #f0629238;
-  --workspace-10-tint: #4db6ac38;
-  --workspace-11-tint: #fff17638;
-  --workspace-12-tint: #9575cd38;
-  --workspace-13-tint: #ff8a6538;
-  --workspace-14-tint: #a1887f38;
-  --workspace-15-tint: #90a4ae38;
-  --workspace-16-tint: #dce77538;
-  --workspace-17-tint: #26c6da38;
-  --workspace-18-tint: #ffb30038;
-  --workspace-19-tint: #7e57c238;
-  --workspace-20-tint: #66bb6a38;
 }
 
 body.theme-light {
+  /* 多文件夹区分色：根目录图标与行首色条按打开顺序取用（6 色循环） */
+  --workspace-1: #5c80f5;
+  --workspace-2: #9e6bf0;
+  --workspace-3: #e88c38;
+  --workspace-4: #3dab6b;
+  --workspace-5: #db548c;
+  --workspace-6: #33a3c4;
+  --workspace-1-tint: #5c80f51f;
+  --workspace-2-tint: #9e6bf01f;
+  --workspace-3-tint: #e88c381f;
+  --workspace-4-tint: #3dab6b1f;
+  --workspace-5-tint: #db548c1f;
+  --workspace-6-tint: #33a3c41f;
   --bg: #e4ecf7e6;
   --panel: #fffffff2;
   --panel-2: #e8f0fae8;
@@ -106,46 +90,6 @@ body.theme-light {
   --editor-bg-2: #e8f0fa;
   --editor-hover: #d8e5f6;
   --gutter: #dae5f3;
-  --workspace-1: #0b6cb5;
-  --workspace-2: #2e7d32;
-  --workspace-3: #b26a00;
-  --workspace-4: #8e24aa;
-  --workspace-5: #007c82;
-  --workspace-6: #c5392f;
-  --workspace-7: #558b2f;
-  --workspace-8: #3949ab;
-  --workspace-9: #c2185b;
-  --workspace-10: #00897b;
-  --workspace-11: #8d7400;
-  --workspace-12: #5e35b1;
-  --workspace-13: #d84315;
-  --workspace-14: #6d4c41;
-  --workspace-15: #546e7a;
-  --workspace-16: #827717;
-  --workspace-17: #0097a7;
-  --workspace-18: #a66a00;
-  --workspace-19: #4527a0;
-  --workspace-20: #388e3c;
-  --workspace-1-tint: #0b6cb533;
-  --workspace-2-tint: #2e7d3233;
-  --workspace-3-tint: #b26a0033;
-  --workspace-4-tint: #8e24aa33;
-  --workspace-5-tint: #007c8233;
-  --workspace-6-tint: #c5392f33;
-  --workspace-7-tint: #558b2f33;
-  --workspace-8-tint: #3949ab33;
-  --workspace-9-tint: #c2185b33;
-  --workspace-10-tint: #00897b33;
-  --workspace-11-tint: #8d740033;
-  --workspace-12-tint: #5e35b133;
-  --workspace-13-tint: #d8431533;
-  --workspace-14-tint: #6d4c4133;
-  --workspace-15-tint: #546e7a33;
-  --workspace-16-tint: #82771733;
-  --workspace-17-tint: #0097a733;
-  --workspace-18-tint: #a66a0033;
-  --workspace-19-tint: #4527a033;
-  --workspace-20-tint: #388e3c33;
 }
 
 * {

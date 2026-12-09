@@ -123,10 +123,16 @@ function onKeydown(e: KeyboardEvent) {
 
 onMounted(() => window.addEventListener("keydown", onKeydown));
 onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
+
+// ---------- 标签栏右侧：切换多行平铺 / 单行滚动（与设置页共用同一字段，自动持久化） ----------
+function toggleTabWrap() {
+  settings.tabOverflow = settings.tabOverflow === "wrap" ? "scroll" : "wrap";
+}
 </script>
 
 <template>
-  <!-- 标签页：溢出模式由 body.tab-wrap 驱动（设置里可实时预览） -->
+  <!-- 标签页：溢出模式由 body.tab-wrap 驱动（设置里可实时预览）；右侧按钮常驻不随标签滚动 -->
+  <div class="tab-bar">
   <div class="tab-strip flex h-9 border-b border-line overflow-x-auto shrink-0">
     <div
       v-for="(tab, index) in tabsState.tabs"
@@ -173,6 +179,20 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
         </svg>
       </span>
     </div>
+  </div>
+    <button
+      class="tab-wrap-toggle"
+      :class="{ on: settings.tabOverflow === 'wrap' }"
+      :title="settings.tabOverflow === 'wrap' ? t('tab.wrapOff') : t('tab.wrapOn')"
+      @click="toggleTabWrap"
+    >
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
+        <rect x="1.5" y="2.5" width="5.5" height="4" rx="1" />
+        <rect x="8.5" y="2.5" width="6" height="4" rx="1" />
+        <rect x="1.5" y="9" width="7.5" height="4" rx="1" />
+        <rect x="10.5" y="9" width="4" height="4" rx="1" />
+      </svg>
+    </button>
   </div>
 
   <Teleport to="body">
@@ -372,6 +392,43 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   background: var(--border);
 }
 
+/* 标签栏外层：滚动区 + 右侧常驻的多行切换按钮 */
+.tab-bar {
+  display: flex;
+  align-items: flex-start;
+  flex-shrink: 0;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--border);
+}
+.tab-bar .tab-strip {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-bottom: none;
+}
+.tab-wrap-toggle {
+  flex: 0 0 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 36px;
+  border: none;
+  /* 左侧 2px 分割线：border + inset 阴影叠加，用 muted 保证浅色主题下也清晰 */
+  border-left: 1px solid var(--muted);
+  box-shadow: inset 1px 0 0 var(--muted);
+  background: var(--panel-2);
+  color: var(--accent);
+  cursor: pointer;
+}
+.tab-wrap-toggle:hover,
+.tab-wrap-toggle.on {
+  background: var(--accent-tint);
+  color: var(--accent);
+  box-shadow:
+    inset 1px 0 0 var(--muted),
+    inset 0 0 0 1px var(--accent-edge, var(--accent));
+}
+
 .tab-strip {
   background: var(--chrome);
 }
@@ -409,7 +466,8 @@ body.layout-modern .tab-strip::-webkit-scrollbar {
 body.layout-modern .tab-item {
   align-self: center;
   height: 26px;
-  border: 1px solid transparent;
+  /* 非激活标签也保留一圈细描边，边界更清晰（激活态仍用强调色边） */
+  border: 1px solid var(--muted);
   border-radius: calc(var(--ui-radius, 6px) + 4px);
   padding: 0 8px 0 10px;
   background: var(--panel-2);

@@ -197,12 +197,13 @@ const modeIcon: Record<MdPreviewMode, { path: string; extra?: string; circle?: b
   flex-shrink: 0;
 }
 .md-btn:hover {
-  background: var(--hover);
-  color: var(--text);
+  background: var(--accent-tint);
+  color: var(--accent);
 }
 .md-btn:active {
   background: var(--accent-tint);
   color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-edge, var(--accent));
 }
 .md-btn.bold { font-weight: 800; }
 .md-btn.italic { font-style: italic; font-family: Georgia, serif; font-size: 14px; }
@@ -234,9 +235,10 @@ const modeIcon: Record<MdPreviewMode, { path: string; extra?: string; circle?: b
   color: var(--muted);
   cursor: pointer;
 }
-.md-mode-btn:hover { background: var(--hover); color: var(--text); }
+.md-mode-btn:hover { background: var(--accent-tint); color: var(--accent); }
 .md-mode-btn.active {
   background: var(--accent-tint);
   color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-edge, var(--accent));
 }
 </style>
