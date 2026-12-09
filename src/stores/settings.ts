@@ -298,6 +298,8 @@ interface SurfacePalette {
   tabActive?: string;
   tabInactive?: string;
   tabHover?: string;
+  /** 悬停时的前景色（缺省用 --text），浅色悬停底上改用深色保证可读 */
+  hoverFg?: string;
 }
 
 export const THEME_PALETTES: Record<AccentName, { light: SurfacePalette; dark: SurfacePalette }> = {
@@ -305,12 +307,12 @@ export const THEME_PALETTES: Record<AccentName, { light: SurfacePalette; dark: S
   // 编辑器内容 editor、标签栏 panel2，标签页三态与底部容器单独给值（tabActive/tabInactive/tabHover/panel）
   system: {
     light: {
-      bg: "#e5ebf5", panel: "#f5f7fe", panel2: "#f7f9ff", hover: "#d8dff0", border: "#d9e4f5", gutter: "#dfe6f3", editor: "#f5f9ff", text: "#1d2939", muted: "#64748b", sidebar: "#e5ebf5", primary: "#2f6fd0",
-      tabbar: "#f7f9ff", tabActive: "#d9e7ff", tabInactive: "#e4eaf6", tabHover: "#d8dff0",
+      bg: "#e5ebf5", panel: "#f5f7fe", panel2: "#f7f9ff", hover: "#c5d9f7", border: "#d9e4f5", gutter: "#dfe6f3", editor: "#f5f9ff", text: "#1d2939", muted: "#64748b", sidebar: "#e5ebf5", primary: "#2f6fd0",
+      tabbar: "#f7f9ff", tabActive: "#d9e7ff", tabInactive: "#e4eaf6", tabHover: "#d8dff0", hoverFg: "#2f6fd0",
     },
     dark: {
-      bg: "#1c2943", panel: "#232d42", panel2: "#212c42", hover: "#2f4467", border: "#2a3c5e", gutter: "#243753", editor: "#313e53", text: "#d9e2f2", muted: "#8fa2c4", sidebar: "#1c2943", primary: "#5b9cff",
-      tabbar: "#212c42", tabActive: "#204277", tabInactive: "#293a57", tabHover: "#2f4467",
+      bg: "#1c2943", panel: "#232d42", panel2: "#212c42", hover: "#c5d9f7", border: "#2a3c5e", gutter: "#243753", editor: "#313e53", text: "#d9e2f2", muted: "#8fa2c4", sidebar: "#1c2943", primary: "#5b9cff",
+      tabbar: "#212c42", tabActive: "#204277", tabInactive: "#293a57", tabHover: "#2f4467", hoverFg: "#2f6fd0",
     },
   },
   vscode: {
@@ -392,6 +394,7 @@ export function applyVisual(s: Settings) {
     ["--tab-active-bg", p.tabActive ?? ""],
     ["--tab-inactive-bg", p.tabInactive ?? ""],
     ["--tab-hover-bg", p.tabHover ?? ""],
+    ["--hover-fg", p.hoverFg ?? ""],
     ["--glass-wash", `radial-gradient(130% 110% at 6% -12%, ${wash}${light ? "66" : "59"} 0%, transparent 62%), radial-gradient(120% 100% at 100% 112%, ${wash}${light ? "40" : "3d"} 0%, transparent 60%)`],
     ["--ui-radius", s.radius === "none" ? "0px" : s.radius === "large" ? "12px" : "6px"],
   ];

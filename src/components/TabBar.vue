@@ -415,9 +415,8 @@ function toggleTabWrap() {
   width: 30px;
   height: 36px;
   border: none;
-  /* 左侧 2px 分割线：border + inset 阴影叠加，用 muted 保证浅色主题下也清晰 */
-  border-left: 1px solid var(--muted);
-  box-shadow: inset 1px 0 0 var(--muted);
+  /* 左侧 1px 细分隔线：单用 border，不再叠 inset 阴影 */
+  border-left: 1px solid var(--border);
   background: var(--panel-2);
   color: var(--accent);
   cursor: pointer;
@@ -426,9 +425,7 @@ function toggleTabWrap() {
 .tab-wrap-toggle.on {
   background: var(--accent-tint);
   color: var(--accent);
-  box-shadow:
-    inset 1px 0 0 var(--muted),
-    inset 0 0 0 1px var(--accent-edge, var(--accent));
+  box-shadow: inset 0 0 0 1px var(--accent-edge, var(--accent));
 }
 
 .tab-strip {
@@ -468,8 +465,8 @@ body.layout-modern .tab-strip::-webkit-scrollbar {
 body.layout-modern .tab-item {
   align-self: center;
   height: 26px;
-  /* 非激活标签也保留一圈细描边，边界更清晰（激活态仍用强调色边） */
-  border: 1px solid var(--muted);
+  /* 不画实线边框：保留 1px 透明占位避免尺寸跳动，边界靠底色区分 */
+  border: 1px solid transparent;
   border-radius: calc(var(--ui-radius, 6px) + 4px);
   padding: 0 8px 0 10px;
   background: var(--tab-inactive-bg, var(--panel-2));
@@ -481,7 +478,7 @@ body.layout-modern .tab-item:hover {
 }
 body.layout-modern .tab-item.active {
   background: var(--tab-active-bg, var(--accent-tint));
-  border-color: var(--accent-edge);
+  border-color: transparent;
   color: var(--text);
   box-shadow: none;
 }

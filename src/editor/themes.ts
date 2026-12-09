@@ -45,7 +45,8 @@ export function darkTheme(): Extension {
           color: "var(--text)",
           backgroundColor: "var(--editor-bg)",
         },
-        ".cm-content": { caretColor: "var(--accent)", fontFamily: "'SF Mono', Menlo, Monaco, 'Courier New', monospace" },
+        // 去掉 CodeMirror 默认 padding，让第一行文字顶格（行号列同步）
+        ".cm-content": { caretColor: "var(--accent)", fontFamily: "'SF Mono', Menlo, Monaco, 'Courier New', monospace", padding: "0" },
         ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--accent)" },
         // drawSelection() 会把原生 ::selection 设为 transparent !important，
         // 且 CodeMirror 内置主题的 .cm-selectionBackground 规则特异性更高，
@@ -134,7 +135,8 @@ export function lightTheme(): Extension {
           color: "var(--text)",
           backgroundColor: "var(--editor-bg)",
         },
-        ".cm-content": { caretColor: "var(--accent)", fontFamily: "'SF Mono', Menlo, Monaco, 'Courier New', monospace" },
+        // 去掉 CodeMirror 默认 padding，让第一行文字顶格（行号列同步）
+        ".cm-content": { caretColor: "var(--accent)", fontFamily: "'SF Mono', Menlo, Monaco, 'Courier New', monospace", padding: "0" },
         ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--accent)" },
         // 同深色主题：覆盖 CodeMirror 内置的高特异性选区规则
         "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-focused .cm-selectionBackground, .cm-selectionBackground":

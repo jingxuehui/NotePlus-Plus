@@ -240,7 +240,7 @@ body.theme-light {
 }
 .icon-btn:hover {
   background: var(--hover);
-  color: var(--text);
+  color: var(--hover-fg, var(--text));
 }
 .icon-btn.active {
   background: var(--hover);

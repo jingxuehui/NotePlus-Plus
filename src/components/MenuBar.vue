@@ -275,17 +275,6 @@ function orderOf(key: string): number {
   opacity: 0.35;
   pointer-events: none;
 }
-/* 新建标签页按钮：描边 + 浅底，让它从一排纯图标里凸显出来 */
-.icon-btn.new-file-btn {
-  border-radius: 5px;
-  background: var(--panel-2);
-  box-shadow: inset 0 0 0 1px var(--muted);
-}
-.icon-btn.new-file-btn:hover {
-  box-shadow: inset 0 0 0 1px var(--accent-edge, var(--accent));
-  background: var(--accent-tint);
-  color: var(--accent);
-}
 /* 分组分隔线：跟随目标按钮左侧，不参与 order 排序 */
 .icon-btn.sep-before {
   position: relative;
